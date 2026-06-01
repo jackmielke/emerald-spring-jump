@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 type Vec = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
 type Platform = Rect & { kind: "ground" | "block" | "brick" };
+type QBlock = { pl: Platform; hit: boolean };
 type Coin = { x: number; y: number; taken: boolean; bob: number };
 type Enemy = { x: number; y: number; w: number; h: number; vx: number; alive: boolean; minX: number; maxX: number };
 
@@ -43,24 +44,25 @@ const C = {
 // Level layout — string grid. Each char = TILE.
 // G=ground, B=brick, Q=block(? style), C=coin, E=enemy, P=player start, F=flag, .=empty
 const LEVEL = [
-  "................................................................",
-  "................................................................",
-  "................................................................",
-  "................................................................",
-  ".............C..................................................",
-  "............CCC........QBQ......................................",
-  ".......C....CCC.................................................",
-  "......BQB......................C...C...C.......................",
-  "................................................................",
-  "...P............E.........E....BBBB.........E........E.........F",
-  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGG",
-  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGG",
+  "....................................................................................................................................",
+  "....................................................................................................................................",
+  "....................................................................................................................................",
+  "....................................................................................................................................",
+  ".............C......................................C..C..C.................................C.C.C..................................",
+  "............CCC........QBQ.........................BBBBBBBB......QQQ......................BBBBBBB...................QBQBQ...........",
+  ".......C....CCC................CCC.................................................CCC............................................",
+  "......BQB......................BBB....C..C..C..............Q.......................BBB.........CCC.........BBB.......QQQ...........",
+  "....................................................BB............................................................................",
+  "...P............E.........E....BBBB.........E........E.........EE........E............E.E........BBBB...........E....E.........E..F",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
 ];
 
 function buildLevel() {
   const platforms: Platform[] = [];
   const coins: Coin[] = [];
   const enemies: Enemy[] = [];
+  const qblocks: QBlock[] = [];
   let player: Vec = { x: 64, y: 0 };
   let flag: Vec = { x: 0, y: 0 };
 
@@ -71,7 +73,11 @@ function buildLevel() {
       const y = row * TILE;
       if (ch === "G") platforms.push({ x, y, w: TILE, h: TILE, kind: "ground" });
       else if (ch === "B") platforms.push({ x, y, w: TILE, h: TILE, kind: "brick" });
-      else if (ch === "Q") platforms.push({ x, y, w: TILE, h: TILE, kind: "block" });
+      else if (ch === "Q") {
+        const pl: Platform = { x, y, w: TILE, h: TILE, kind: "block" };
+        platforms.push(pl);
+        qblocks.push({ pl, hit: false });
+      }
       else if (ch === "C") coins.push({ x: x + TILE / 2, y: y + TILE / 2, taken: false, bob: Math.random() * Math.PI * 2 });
       else if (ch === "E") {
         const minX = Math.max(0, x - TILE * 3);
@@ -83,7 +89,7 @@ function buildLevel() {
   }
   const worldW = LEVEL[0].length * TILE;
   const worldH = LEVEL.length * TILE;
-  return { platforms, coins, enemies, player, flag, worldW, worldH };
+  return { platforms, coins, enemies, qblocks, player, flag, worldW, worldH };
 }
 
 function aabb(a: Rect, b: Rect) {
@@ -202,7 +208,18 @@ export default function PlatformerGame() {
       for (const pl of level.platforms) {
         if (aabb(p, pl)) {
           if (p.vy > 0) { p.y = pl.y - p.h; p.vy = 0; p.onGround = true; }
-          else if (p.vy < 0) { p.y = pl.y + pl.h; p.vy = 0; }
+          else if (p.vy < 0) {
+            p.y = pl.y + pl.h; p.vy = 0;
+            // hit a ? block from below
+            const qb = level.qblocks.find(q => q.pl === pl && !q.hit);
+            if (qb) {
+              qb.hit = true;
+              qb.pl.kind = "brick";
+              level.coins.push({ x: pl.x + TILE / 2, y: pl.y - TILE / 2, taken: false, bob: 0 });
+              stateRef.current.score += 10;
+              setScore(stateRef.current.score);
+            }
+          }
         }
       }
 
