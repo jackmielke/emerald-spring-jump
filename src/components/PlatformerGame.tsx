@@ -723,11 +723,28 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
         </div>
       ),
     },
+    {
+      id: "lava",
+      title: "LAVA FORTRESS",
+      sub: "Spike pits · fireballs · scorched stone",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#2a0808,#6a1a08)" }}>
+          <div className="absolute inset-x-0 bottom-10 h-16" style={{
+            background: "linear-gradient(180deg, transparent, rgba(255,140,40,0.55))",
+          }} />
+          <div className="absolute left-6 bottom-12 w-3 h-3 rounded-full" style={{ background: "#ffd060", boxShadow: "0 0 10px #ff7020" }} />
+          <div className="absolute right-10 bottom-16 w-3 h-3 rounded-full" style={{ background: "#ffd060", boxShadow: "0 0 10px #ff7020" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#1a0604" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#4a1a0a" }} />
+          <svg className="absolute bottom-10 left-8" width="40" height="10" viewBox="0 0 40 10"><polygon points="0,10 4,0 8,10 12,10 16,0 20,10 24,10 28,0 32,10" fill="#cfd4dc"/></svg>
+        </div>
+      ),
+    },
   ];
   return (
     <div className="flex flex-col items-center gap-6 w-full max-w-[640px] mx-auto">
       <h2 className="font-mono text-2xl tracking-widest text-foreground">CHOOSE YOUR WORLD</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
         {worlds.map((w) => (
           <button
             key={w.id}
