@@ -6,6 +6,9 @@ type Platform = Rect & { kind: "ground" | "block" | "brick" };
 type QBlock = { pl: Platform; hit: boolean };
 type Coin = { x: number; y: number; taken: boolean; bob: number };
 type Enemy = { x: number; y: number; w: number; h: number; vx: number; alive: boolean; minX: number; maxX: number };
+type Hazard =
+  | { kind: "spike"; x: number; y: number; w: number; h: number }
+  | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number };
 
 const TILE = 32;
 const GRAVITY = 0.6;
@@ -30,9 +33,10 @@ type Theme = {
   flag: string; pole: string;
   aurora?: boolean; // sky FX
   stars?: boolean;
+  lava?: boolean;
 };
 
-export type WorldId = "meadow" | "aurora";
+export type WorldId = "meadow" | "aurora" | "lava";
 
 const THEMES: Record<WorldId, Theme> = {
   meadow: {
@@ -64,6 +68,20 @@ const THEMES: Record<WorldId, Theme> = {
     flag: "#5cffd0", pole: "#cfe9ff",
     aurora: true, stars: true,
   },
+  lava: {
+    id: "lava", name: "Lava Fortress",
+    sky1: "#2a0808", sky2: "#6a1a08", cloud: "#ffb070",
+    mtnFar: "#1a0404", mtnNear: "#0a0202",
+    groundTop: "#4a1a0a", groundDark: "#1a0604",
+    groundDirt: "#6a2410", groundDirtDark: "#2a0a05",
+    brick: "#8a3a1a", brickDark: "#4a1a0a",
+    block: "#ffaa3a", blockDark: "#8a4a10",
+    coin: "#ffd24a", coinDark: "#a06010",
+    player: "#f0f0f0", playerDark: "#6a6a6a", playerSkin: "#f4d2a8",
+    enemy: "#2a0a05", enemyDark: "#100404", enemyFoot: "#ffaa3a",
+    flag: "#ffe066", pole: "#cfcfcf",
+    lava: true,
+  },
 };
 
 // Level layout — string grid. Each char = TILE.
@@ -83,17 +101,40 @@ const LEVEL = [
   "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
 ];
 
-function buildLevel() {
+// Lava world derives from the base level but sprinkles spikes on the ground
+// row and fireball spawners up in the sky row.
+const LAVA_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    const spikeCols = [22, 23, 46, 47, 48, 64, 65, 88, 89, 90, 108, 109, 118, 119, 120];
+    for (const c of spikeCols) if (chars[c] === ".") chars[c] = "S";
+  }
+  if (r === 3) {
+    const fbCols = [18, 36, 54, 72, 90, 108, 126];
+    for (const c of fbCols) if (chars[c] === ".") chars[c] = "^";
+  }
+  return chars.join("");
+});
+
+const LEVELS: Record<WorldId, string[]> = {
+  meadow: LEVEL,
+  aurora: LEVEL,
+  lava: LAVA_LEVEL,
+};
+
+function buildLevel(worldId: WorldId) {
   const platforms: Platform[] = [];
   const coins: Coin[] = [];
   const enemies: Enemy[] = [];
   const qblocks: QBlock[] = [];
+  const hazards: Hazard[] = [];
   let player: Vec = { x: 64, y: 0 };
   let flag: Vec = { x: 0, y: 0 };
 
-  for (let row = 0; row < LEVEL.length; row++) {
-    for (let col = 0; col < LEVEL[row].length; col++) {
-      const ch = LEVEL[row][col];
+  const grid = LEVELS[worldId];
+  for (let row = 0; row < grid.length; row++) {
+    for (let col = 0; col < grid[row].length; col++) {
+      const ch = grid[row][col];
       const x = col * TILE;
       const y = row * TILE;
       if (ch === "G") platforms.push({ x, y, w: TILE, h: TILE, kind: "ground" });
@@ -108,13 +149,26 @@ function buildLevel() {
         const minX = Math.max(0, x - TILE * 3);
         const maxX = x + TILE * 3;
         enemies.push({ x, y: y + 4, w: TILE - 4, h: TILE - 4, vx: -1.1, alive: true, minX, maxX });
+      } else if (ch === "S") {
+        // spike sits on the surface — small dangerous rect
+        hazards.push({ kind: "spike", x: x + 2, y: y + TILE - 14, w: TILE - 4, h: 14 });
+      } else if (ch === "^") {
+        hazards.push({
+          kind: "fireball",
+          x: x + TILE / 2 - 8,
+          baseY: y + TILE * 2,
+          w: 16,
+          h: 16,
+          phase: (col * 0.7 + row) % (Math.PI * 2),
+          amp: TILE * 3 + (col % 3) * TILE,
+        });
       } else if (ch === "P") player = { x, y };
       else if (ch === "F") flag = { x: x + TILE / 2, y };
     }
   }
-  const worldW = LEVEL[0].length * TILE;
-  const worldH = LEVEL.length * TILE;
-  return { platforms, coins, enemies, qblocks, player, flag, worldW, worldH };
+  const worldW = grid[0].length * TILE;
+  const worldH = grid.length * TILE;
+  return { platforms, coins, enemies, qblocks, hazards, player, flag, worldW, worldH };
 }
 
 function aabb(a: Rect, b: Rect) {
@@ -142,7 +196,7 @@ export default function PlatformerGame() {
     canvas.width = VIEW_W;
     canvas.height = VIEW_H;
 
-    let level = buildLevel();
+    let level = buildLevel(world);
     let p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
     const keys: Record<string, boolean> = {};
     let cameraX = 0;
@@ -185,7 +239,7 @@ export default function PlatformerGame() {
     bindTouch("btn-jump", "arrowup");
 
     function reset() {
-      level = buildLevel();
+      level = buildLevel(world!);
       p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
       cameraX = 0;
       stateRef.current = { score: 0, lives: 3, status: "playing" };
@@ -301,6 +355,18 @@ export default function PlatformerGame() {
         setStatus("won");
       }
 
+      // hazards (spikes + fireballs)
+      for (const h of level.hazards) {
+        let rect: Rect;
+        if (h.kind === "spike") {
+          rect = { x: h.x, y: h.y, w: h.w, h: h.h };
+        } else {
+          const y = h.baseY + Math.sin(t * 0.05 + h.phase) * h.amp;
+          rect = { x: h.x, y, w: h.w, h: h.h };
+        }
+        if (aabb(p, rect)) { loseLife(); break; }
+      }
+
       // camera
       cameraX = Math.max(0, Math.min(level.worldW - VIEW_W, p.x - VIEW_W / 2 + p.w / 2));
     }
@@ -321,6 +387,20 @@ export default function PlatformerGame() {
           ctx.fillRect(sx, sy, 2, 2);
         }
       }
+      if (C.lava) {
+        // distant lava glow on horizon + heat shimmer specks
+        const grad = ctx.createLinearGradient(0, VIEW_H - 140, 0, VIEW_H);
+        grad.addColorStop(0, "rgba(255,80,20,0)");
+        grad.addColorStop(1, "rgba(255,140,40,0.55)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, VIEW_H - 140, VIEW_W, 140);
+        for (let i = 0; i < 40; i++) {
+          const sx = (i * 97 + Math.floor(t * 0.5)) % VIEW_W;
+          const sy = VIEW_H - 60 - ((Math.sin(t * 0.03 + i) + 1) * 40);
+          ctx.fillStyle = i % 2 ? "#ffb060" : "#ff5020";
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+      }
       if (C.aurora) {
         // pixel aurora bands
         ctx.save();
@@ -334,7 +414,7 @@ export default function PlatformerGame() {
           }
         }
         ctx.restore();
-      } else {
+      } else if (!C.lava) {
         // sun
         ctx.fillStyle = C.coin;
         ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 28, 0, Math.PI * 2); ctx.fill();
@@ -457,6 +537,40 @@ export default function PlatformerGame() {
       }
     }
 
+    function drawHazard(h: Hazard) {
+      if (h.kind === "spike") {
+        const x = h.x - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        const base = h.y + h.h;
+        // 3 triangular spikes
+        ctx.fillStyle = "#cfd4dc";
+        for (let i = 0; i < 3; i++) {
+          const sx = x + i * 9 + 2;
+          ctx.beginPath();
+          ctx.moveTo(sx, base);
+          ctx.lineTo(sx + 4, h.y);
+          ctx.lineTo(sx + 8, base);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillStyle = "#6a7080";
+        ctx.fillRect(x, base - 2, h.w, 2);
+      } else {
+        const y = h.baseY + Math.sin(t * 0.05 + h.phase) * h.amp;
+        const x = h.x - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // outer flame
+        ctx.fillStyle = "rgba(255,80,20,0.55)";
+        ctx.fillRect(x - 2, y - 2, h.w + 4, h.h + 4);
+        ctx.fillStyle = "#ff7020";
+        ctx.fillRect(x, y, h.w, h.h);
+        ctx.fillStyle = "#ffd060";
+        ctx.fillRect(x + 3, y + 3, h.w - 6, h.h - 6);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 6, y + 6, 4, 4);
+      }
+    }
+
     function drawFlag() {
       const x = level.flag.x - cameraX;
       // pole
@@ -507,6 +621,7 @@ export default function PlatformerGame() {
       for (const pl of level.platforms) drawTile(pl);
       for (const c of level.coins) drawCoin(c);
       for (const e of level.enemies) drawEnemy(e);
+      for (const h of level.hazards) drawHazard(h);
       drawFlag();
       drawPlayer();
 
@@ -608,11 +723,28 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
         </div>
       ),
     },
+    {
+      id: "lava",
+      title: "LAVA FORTRESS",
+      sub: "Spike pits · fireballs · scorched stone",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#2a0808,#6a1a08)" }}>
+          <div className="absolute inset-x-0 bottom-10 h-16" style={{
+            background: "linear-gradient(180deg, transparent, rgba(255,140,40,0.55))",
+          }} />
+          <div className="absolute left-6 bottom-12 w-3 h-3 rounded-full" style={{ background: "#ffd060", boxShadow: "0 0 10px #ff7020" }} />
+          <div className="absolute right-10 bottom-16 w-3 h-3 rounded-full" style={{ background: "#ffd060", boxShadow: "0 0 10px #ff7020" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#1a0604" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#4a1a0a" }} />
+          <svg className="absolute bottom-10 left-8" width="40" height="10" viewBox="0 0 40 10"><polygon points="0,10 4,0 8,10 12,10 16,0 20,10 24,10 28,0 32,10" fill="#cfd4dc"/></svg>
+        </div>
+      ),
+    },
   ];
   return (
     <div className="flex flex-col items-center gap-6 w-full max-w-[640px] mx-auto">
       <h2 className="font-mono text-2xl tracking-widest text-foreground">CHOOSE YOUR WORLD</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
         {worlds.map((w) => (
           <button
             key={w.id}
