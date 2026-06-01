@@ -311,20 +311,45 @@ export default function PlatformerGame() {
       g.addColorStop(1, C.sky2);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      // sun
-      ctx.fillStyle = C.coin;
-      ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255, 224, 102, 0.35)";
-      ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 42, 0, Math.PI * 2); ctx.fill();
-      // clouds (parallax)
-      const cx = -((cameraX * 0.2) % 320);
-      ctx.fillStyle = C.cloud;
-      for (let i = 0; i < 5; i++) {
-        const x = cx + i * 180;
-        const y = 50 + (i % 2) * 30;
-        ctx.fillRect(x, y, 36, 10);
-        ctx.fillRect(x + 6, y - 6, 28, 10);
-        ctx.fillRect(x - 6, y + 4, 48, 8);
+      if (C.stars) {
+        // starfield (pseudo-random fixed)
+        for (let i = 0; i < 60; i++) {
+          const sx = ((i * 73) % VIEW_W);
+          const sy = ((i * 131) % (VIEW_H - 140));
+          const tw = (Math.sin(t * 0.05 + i) + 1) * 0.5;
+          ctx.fillStyle = `rgba(255,255,255,${0.3 + tw * 0.6})`;
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+      }
+      if (C.aurora) {
+        // pixel aurora bands
+        ctx.save();
+        const bandColors = ["#5cffd0", "#7affb0", "#6aa8ff", "#b48aff"];
+        for (let b = 0; b < 4; b++) {
+          ctx.fillStyle = bandColors[b];
+          ctx.globalAlpha = 0.18 + 0.08 * Math.sin(t * 0.02 + b);
+          for (let x = 0; x < VIEW_W; x += 4) {
+            const h = 60 + Math.sin(x * 0.03 + t * 0.04 + b) * 40 + Math.sin(x * 0.01 + t * 0.02) * 30;
+            ctx.fillRect(x, 20 + b * 8, 4, Math.max(20, h));
+          }
+        }
+        ctx.restore();
+      } else {
+        // sun
+        ctx.fillStyle = C.coin;
+        ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255, 224, 102, 0.35)";
+        ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 42, 0, Math.PI * 2); ctx.fill();
+        // clouds (parallax)
+        const cx = -((cameraX * 0.2) % 320);
+        ctx.fillStyle = C.cloud;
+        for (let i = 0; i < 5; i++) {
+          const x = cx + i * 180;
+          const y = 50 + (i % 2) * 30;
+          ctx.fillRect(x, y, 36, 10);
+          ctx.fillRect(x + 6, y - 6, 28, 10);
+          ctx.fillRect(x - 6, y + 4, 48, 8);
+        }
       }
       // far mountains
       const mx = -((cameraX * 0.4) % 280);
