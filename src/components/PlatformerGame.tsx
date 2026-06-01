@@ -92,6 +92,7 @@ function aabb(a: Rect, b: Rect) {
 
 export default function PlatformerGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const resetRef = useRef<() => void>(() => {});
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
@@ -156,6 +157,7 @@ export default function PlatformerGame() {
       stateRef.current = { score: 0, lives: 3, status: "playing" };
       setScore(0); setLives(3); setStatus("playing");
     }
+    resetRef.current = reset;
 
     function loseLife() {
       stateRef.current.lives -= 1;
@@ -474,6 +476,12 @@ export default function PlatformerGame() {
         <button id="btn-jump" className="flex-1 h-16 rounded-md bg-[color:var(--coral-pop)] text-foreground font-mono text-xl active:scale-95">JUMP</button>
         <button id="btn-right" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">▶</button>
       </div>
+      <button
+        onClick={() => resetRef.current()}
+        className="px-6 py-3 rounded-md bg-[color:var(--sun-gold)] text-[color:var(--ground-dark)] font-mono font-bold tracking-widest active:scale-95"
+      >
+        ↻ RESTART
+      </button>
       <p className="font-mono text-xs opacity-70 text-center max-w-[640px]">
         ← → / A D to move · ↑ / W / Space to jump · R to restart
       </p>
