@@ -165,18 +165,26 @@ export default function PlatformerGame() {
     }
     resetRef.current = reset;
 
+    let deathTimer = 0;
+
     function loseLife() {
       stateRef.current.lives -= 1;
       setLives(stateRef.current.lives);
       if (stateRef.current.lives <= 0) {
         stateRef.current.status = "lost";
         setStatus("lost");
+        deathTimer = 120; // ~2 seconds at 60fps
       } else {
         p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
       }
     }
 
     function update() {
+      if (stateRef.current.status === "lost") {
+        deathTimer--;
+        if (deathTimer <= 0) { reset(); }
+        return;
+      }
       if (stateRef.current.status !== "playing") return;
       t++;
 
@@ -457,7 +465,7 @@ export default function PlatformerGame() {
         ctx.textAlign = "center";
         ctx.fillText(stateRef.current.status === "won" ? "YOU WIN!" : "GAME OVER", VIEW_W / 2, VIEW_H / 2 - 10);
         ctx.font = "14px monospace";
-        ctx.fillText("Press R or Enter to restart", VIEW_W / 2, VIEW_H / 2 + 20);
+        ctx.fillText(stateRef.current.status === "won" ? "Press R or Enter to restart" : "Restarting...", VIEW_W / 2, VIEW_H / 2 + 20);
       }
     }
 
