@@ -180,6 +180,11 @@ export default function PlatformerGame() {
     }
 
     function update() {
+      if (stateRef.current.status === "lost") {
+        deathTimer--;
+        if (deathTimer <= 0) { reset(); }
+        return;
+      }
       if (stateRef.current.status !== "playing") return;
       t++;
 
