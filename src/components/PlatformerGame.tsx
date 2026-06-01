@@ -465,7 +465,7 @@ export default function PlatformerGame() {
         ctx.textAlign = "center";
         ctx.fillText(stateRef.current.status === "won" ? "YOU WIN!" : "GAME OVER", VIEW_W / 2, VIEW_H / 2 - 10);
         ctx.font = "14px monospace";
-        ctx.fillText("Press R or Enter to restart", VIEW_W / 2, VIEW_H / 2 + 20);
+        ctx.fillText(stateRef.current.status === "won" ? "Press R or Enter to restart" : "Restarting...", VIEW_W / 2, VIEW_H / 2 + 20);
       }
     }
 
