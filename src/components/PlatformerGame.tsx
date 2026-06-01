@@ -14,31 +14,56 @@ const FRICTION = 0.82;
 const MAX_VX = 4.2;
 const JUMP = 12;
 
-// Colors (Edge Esmeralda inspired: deep greens, sun gold, coral, sky)
-const C = {
-  sky1: "#7BC4D9",
-  sky2: "#A8DCC6",
-  cloud: "#F4F1E4",
-  mtnFar: "#3E7A5E",
-  mtnNear: "#2C5C46",
-  groundTop: "#5BAE6E",
-  groundDark: "#2D5B3B",
-  groundDirt: "#7A4E2B",
-  groundDirtDark: "#4E3018",
-  brick: "#C8682E",
-  brickDark: "#7E3D17",
-  block: "#E8B84A",
-  blockDark: "#9C7820",
-  coin: "#FFE066",
-  coinDark: "#C99A1C",
-  player: "#E8523A",
-  playerDark: "#8B2A1C",
-  playerSkin: "#F4D2A8",
-  enemy: "#5C3A22",
-  enemyDark: "#2E1D10",
-  enemyFoot: "#F4D2A8",
-  flag: "#E8523A",
-  pole: "#D8D8D8",
+type Theme = {
+  id: WorldId;
+  name: string;
+  sky1: string; sky2: string;
+  cloud: string;
+  mtnFar: string; mtnNear: string;
+  groundTop: string; groundDark: string;
+  groundDirt: string; groundDirtDark: string;
+  brick: string; brickDark: string;
+  block: string; blockDark: string;
+  coin: string; coinDark: string;
+  player: string; playerDark: string; playerSkin: string;
+  enemy: string; enemyDark: string; enemyFoot: string;
+  flag: string; pole: string;
+  aurora?: boolean; // sky FX
+  stars?: boolean;
+};
+
+export type WorldId = "meadow" | "aurora";
+
+const THEMES: Record<WorldId, Theme> = {
+  meadow: {
+    id: "meadow", name: "Esmeralda Meadow",
+    sky1: "#7BC4D9", sky2: "#A8DCC6", cloud: "#F4F1E4",
+    mtnFar: "#3E7A5E", mtnNear: "#2C5C46",
+    groundTop: "#5BAE6E", groundDark: "#2D5B3B",
+    groundDirt: "#7A4E2B", groundDirtDark: "#4E3018",
+    brick: "#C8682E", brickDark: "#7E3D17",
+    block: "#E8B84A", blockDark: "#9C7820",
+    coin: "#FFE066", coinDark: "#C99A1C",
+    player: "#E8523A", playerDark: "#8B2A1C", playerSkin: "#F4D2A8",
+    enemy: "#5C3A22", enemyDark: "#2E1D10", enemyFoot: "#F4D2A8",
+    flag: "#E8523A", pole: "#D8D8D8",
+  },
+  aurora: {
+    id: "aurora", name: "Aurora Cavern",
+    sky1: "#0a0824", sky2: "#1a1147", cloud: "#cfe9ff",
+    mtnFar: "#1b1640", mtnNear: "#0d0a26",
+    groundTop: "#f4f6ff",       // snow top
+    groundDark: "#2a1147",
+    groundDirt: "#5a2a7a",      // purple crystal
+    groundDirtDark: "#2a1147",
+    brick: "#7a3aa8", brickDark: "#3a1860",
+    block: "#ffd24a", blockDark: "#a07020",
+    coin: "#fff0a0", coinDark: "#c99a1c",
+    player: "#ff5fa8", playerDark: "#7a1f55", playerSkin: "#ffd9c2",
+    enemy: "#3a2266", enemyDark: "#160a30", enemyFoot: "#cfe9ff",
+    flag: "#5cffd0", pole: "#cfe9ff",
+    aurora: true, stars: true,
+  },
 };
 
 // Level layout — string grid. Each char = TILE.
@@ -103,8 +128,11 @@ export default function PlatformerGame() {
   const [lives, setLives] = useState(3);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const stateRef = useRef({ score: 0, lives: 3, status: "playing" as "playing" | "won" | "lost" });
+  const [world, setWorld] = useState<WorldId | null>(null);
 
   useEffect(() => {
+    if (!world) return;
+    const C = THEMES[world];
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingEnabled = false;
@@ -283,20 +311,45 @@ export default function PlatformerGame() {
       g.addColorStop(1, C.sky2);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      // sun
-      ctx.fillStyle = C.coin;
-      ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 28, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "rgba(255, 224, 102, 0.35)";
-      ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 42, 0, Math.PI * 2); ctx.fill();
-      // clouds (parallax)
-      const cx = -((cameraX * 0.2) % 320);
-      ctx.fillStyle = C.cloud;
-      for (let i = 0; i < 5; i++) {
-        const x = cx + i * 180;
-        const y = 50 + (i % 2) * 30;
-        ctx.fillRect(x, y, 36, 10);
-        ctx.fillRect(x + 6, y - 6, 28, 10);
-        ctx.fillRect(x - 6, y + 4, 48, 8);
+      if (C.stars) {
+        // starfield (pseudo-random fixed)
+        for (let i = 0; i < 60; i++) {
+          const sx = ((i * 73) % VIEW_W);
+          const sy = ((i * 131) % (VIEW_H - 140));
+          const tw = (Math.sin(t * 0.05 + i) + 1) * 0.5;
+          ctx.fillStyle = `rgba(255,255,255,${0.3 + tw * 0.6})`;
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+      }
+      if (C.aurora) {
+        // pixel aurora bands
+        ctx.save();
+        const bandColors = ["#5cffd0", "#7affb0", "#6aa8ff", "#b48aff"];
+        for (let b = 0; b < 4; b++) {
+          ctx.fillStyle = bandColors[b];
+          ctx.globalAlpha = 0.18 + 0.08 * Math.sin(t * 0.02 + b);
+          for (let x = 0; x < VIEW_W; x += 4) {
+            const h = 60 + Math.sin(x * 0.03 + t * 0.04 + b) * 40 + Math.sin(x * 0.01 + t * 0.02) * 30;
+            ctx.fillRect(x, 20 + b * 8, 4, Math.max(20, h));
+          }
+        }
+        ctx.restore();
+      } else {
+        // sun
+        ctx.fillStyle = C.coin;
+        ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 28, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255, 224, 102, 0.35)";
+        ctx.beginPath(); ctx.arc(VIEW_W - 80, 70, 42, 0, Math.PI * 2); ctx.fill();
+        // clouds (parallax)
+        const cx = -((cameraX * 0.2) % 320);
+        ctx.fillStyle = C.cloud;
+        for (let i = 0; i < 5; i++) {
+          const x = cx + i * 180;
+          const y = 50 + (i % 2) * 30;
+          ctx.fillRect(x, y, 36, 10);
+          ctx.fillRect(x + 6, y - 6, 28, 10);
+          ctx.fillRect(x - 6, y + 4, 48, 8);
+        }
       }
       // far mountains
       const mx = -((cameraX * 0.4) % 280);
@@ -481,7 +534,11 @@ export default function PlatformerGame() {
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
     };
-  }, []);
+  }, [world]);
+
+  if (!world) {
+    return <WorldSelect onPick={setWorld} />;
+  }
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -493,7 +550,7 @@ export default function PlatformerGame() {
       <div className="rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] shadow-[0_0_40px_rgba(0,0,0,0.4)] w-full max-w-[640px]">
         <canvas
           ref={canvasRef}
-          style={{ imageRendering: "pixelated", width: "100%", height: "auto", display: "block", background: "#7BC4D9" }}
+          style={{ imageRendering: "pixelated", width: "100%", height: "auto", display: "block", background: THEMES[world].sky1 }}
         />
       </div>
       <div className="flex gap-3 w-full max-w-[640px] md:hidden select-none">
@@ -501,15 +558,76 @@ export default function PlatformerGame() {
         <button id="btn-jump" className="flex-1 h-16 rounded-md bg-[color:var(--coral-pop)] text-foreground font-mono text-xl active:scale-95">JUMP</button>
         <button id="btn-right" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">▶</button>
       </div>
-      <button
-        onClick={() => resetRef.current()}
-        className="px-6 py-3 rounded-md bg-[color:var(--sun-gold)] text-[color:var(--ground-dark)] font-mono font-bold tracking-widest active:scale-95"
-      >
-        ↻ RESTART
-      </button>
+      <div className="flex gap-3">
+        <button
+          onClick={() => resetRef.current()}
+          className="px-6 py-3 rounded-md bg-[color:var(--sun-gold)] text-[color:var(--ground-dark)] font-mono font-bold tracking-widest active:scale-95"
+        >
+          ↻ RESTART
+        </button>
+        <button
+          onClick={() => setWorld(null)}
+          className="px-6 py-3 rounded-md border-2 border-[color:var(--emerald-bright)] text-foreground font-mono font-bold tracking-widest active:scale-95"
+        >
+          ◄ WORLDS
+        </button>
+      </div>
       <p className="font-mono text-xs opacity-70 text-center max-w-[640px]">
         ← → / A D to move · ↑ / W / Space to jump · R to restart
       </p>
+    </div>
+  );
+}
+
+function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
+  const worlds: { id: WorldId; title: string; sub: string; preview: React.ReactNode }[] = [
+    {
+      id: "meadow",
+      title: "ESMERALDA MEADOW",
+      sub: "Sunny hills · classic platforming",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#7BC4D9,#A8DCC6)" }}>
+          <div className="absolute right-4 top-3 w-6 h-6 rounded-full" style={{ background: "#FFE066", boxShadow: "0 0 16px #FFE066" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#5BAE6E" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#2D5B3B" }} />
+        </div>
+      ),
+    },
+    {
+      id: "aurora",
+      title: "AURORA CAVERN",
+      sub: "Pixel northern lights · crystal cliffs",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#0a0824,#1a1147)" }}>
+          <div className="absolute inset-x-0 top-0 h-20 opacity-80" style={{
+            background: "linear-gradient(180deg, transparent, #5cffd0 30%, #6aa8ff 60%, transparent), repeating-linear-gradient(90deg, transparent 0 18px, rgba(92,255,208,0.15) 18px 22px)",
+            filter: "blur(2px)",
+          }} />
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#2a1147" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#f4f6ff" }} />
+        </div>
+      ),
+    },
+  ];
+  return (
+    <div className="flex flex-col items-center gap-6 w-full max-w-[640px] mx-auto">
+      <h2 className="font-mono text-2xl tracking-widest text-foreground">CHOOSE YOUR WORLD</h2>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full">
+        {worlds.map((w) => (
+          <button
+            key={w.id}
+            onClick={() => onPick(w.id)}
+            className="group text-left rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] bg-card hover:scale-[1.02] active:scale-95 transition-transform"
+          >
+            {w.preview}
+            <div className="p-3">
+              <div className="font-mono font-bold tracking-widest text-foreground">{w.title}</div>
+              <div className="font-mono text-xs opacity-70">{w.sub}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+      <p className="font-mono text-xs opacity-60">Tap a world to start</p>
     </div>
   );
 }
