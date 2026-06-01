@@ -165,12 +165,15 @@ export default function PlatformerGame() {
     }
     resetRef.current = reset;
 
+    let deathTimer = 0;
+
     function loseLife() {
       stateRef.current.lives -= 1;
       setLives(stateRef.current.lives);
       if (stateRef.current.lives <= 0) {
         stateRef.current.status = "lost";
         setStatus("lost");
+        deathTimer = 120; // ~2 seconds at 60fps
       } else {
         p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
       }
