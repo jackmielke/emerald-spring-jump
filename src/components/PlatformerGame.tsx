@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Slider } from "@/components/ui/slider";
+import { formatTime, getTopScores, submitScore, type Score, type WorldKey } from "@/lib/leaderboard";
 
 type Vec = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
