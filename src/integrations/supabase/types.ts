@@ -14,7 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      leaderboard: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          time_ms: number
+          world: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          time_ms: number
+          world: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          time_ms?: number
+          world?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
