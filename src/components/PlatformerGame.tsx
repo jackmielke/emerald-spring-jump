@@ -369,6 +369,12 @@ export default function PlatformerGame() {
 
       // flag
       if (Math.abs(p.x - level.flag.x) < 20) {
+        if (stateRef.current.status === "playing") {
+          const elapsed = performance.now() - startTimeRef.current;
+          finalTimeRef.current = elapsed;
+          setFinalMs(elapsed);
+          setDisplayMs(elapsed);
+        }
         stateRef.current.status = "won";
         setStatus("won");
       }
