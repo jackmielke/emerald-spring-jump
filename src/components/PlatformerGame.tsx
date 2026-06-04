@@ -708,17 +708,17 @@ export default function PlatformerGame() {
   }
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full">
-      <div className="flex items-center justify-between w-full max-w-[640px] font-mono text-sm tracking-widest text-foreground gap-3 flex-wrap">
+    <div className="flex flex-col items-center gap-3 md:gap-4 w-full">
+      <div className="grid grid-cols-2 md:flex md:items-center md:justify-between w-full max-w-[640px] font-mono text-xs md:text-sm tracking-widest text-foreground gap-2 md:gap-3">
         <span>SCORE <span className="text-[color:var(--sun-gold)]">{score.toString().padStart(4, "0")}</span></span>
-        <span>LIVES <span className="text-[color:var(--coral-pop)]">{"♥".repeat(Math.max(0, lives))}</span></span>
+        <span className="text-right md:text-left">LIVES <span className="text-[color:var(--coral-pop)]">{"♥".repeat(Math.max(0, lives))}</span></span>
         <span>
           TIME{" "}
           <span className="text-[color:var(--emerald-glow)] tabular-nums">
             {formatTime(finalMs ?? displayMs)}
           </span>
         </span>
-        <span className="opacity-70">{status === "playing" ? "GO!" : status.toUpperCase()}</span>
+        <span className="opacity-70 text-right md:text-left">{status === "playing" ? "GO!" : status.toUpperCase()}</span>
       </div>
       <div className="relative w-full max-w-[640px]">
         <div className="rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] shadow-[0_0_40px_rgba(0,0,0,0.4)] w-full">
@@ -736,26 +736,26 @@ export default function PlatformerGame() {
           />
         )}
       </div>
-      <div className="flex gap-3 w-full max-w-[640px] md:hidden select-none">
-        <button id="btn-left" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">◀</button>
-        <button id="btn-jump" className="flex-1 h-16 rounded-md bg-[color:var(--coral-pop)] text-foreground font-mono text-xl active:scale-95">JUMP</button>
-        <button id="btn-right" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">▶</button>
+      <div className="flex gap-2 w-full max-w-[640px] md:hidden select-none touch-none">
+        <button id="btn-left" className="flex-1 h-14 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">◀</button>
+        <button id="btn-jump" className="flex-1 h-14 rounded-md bg-[color:var(--coral-pop)] text-foreground font-mono text-lg active:scale-95">JUMP</button>
+        <button id="btn-right" className="flex-1 h-14 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">▶</button>
       </div>
-      <div className="flex gap-3">
+      <div className="flex gap-2 md:gap-3 w-full max-w-[640px] justify-center">
         <button
           onClick={() => resetRef.current()}
-          className="px-6 py-3 rounded-md bg-[color:var(--sun-gold)] text-[color:var(--ground-dark)] font-mono font-bold tracking-widest active:scale-95"
+          className="flex-1 md:flex-none px-4 md:px-6 py-2.5 md:py-3 rounded-md bg-[color:var(--sun-gold)] text-[color:var(--ground-dark)] font-mono font-bold tracking-widest text-sm md:text-base active:scale-95"
         >
           ↻ RESTART
         </button>
         <button
           onClick={() => setWorld(null)}
-          className="px-6 py-3 rounded-md border-2 border-[color:var(--emerald-bright)] text-foreground font-mono font-bold tracking-widest active:scale-95"
+          className="flex-1 md:flex-none px-4 md:px-6 py-2.5 md:py-3 rounded-md border-2 border-[color:var(--emerald-bright)] text-foreground font-mono font-bold tracking-widest text-sm md:text-base active:scale-95"
         >
           ◄ WORLDS
         </button>
       </div>
-      <div className="w-full max-w-[640px] flex items-center gap-4 font-mono text-xs tracking-widest text-foreground">
+      <div className="w-full max-w-[640px] flex items-center gap-3 md:gap-4 font-mono text-xs tracking-widest text-foreground px-1">
         <span className="opacity-70">SPEED</span>
         <Slider
           value={[speed]}
@@ -766,9 +766,9 @@ export default function PlatformerGame() {
           className="flex-1"
           aria-label="Game speed"
         />
-        <span className="w-12 text-right tabular-nums text-[color:var(--sun-gold)]">{speed.toFixed(2)}x</span>
+        <span className="w-14 text-right tabular-nums text-[color:var(--sun-gold)]">{speed.toFixed(2)}x</span>
       </div>
-      <p className="font-mono text-xs opacity-70 text-center max-w-[640px]">
+      <p className="hidden md:block font-mono text-xs opacity-70 text-center max-w-[640px]">
         ← → / A D to move · ↑ / W / Space to jump · R to restart
       </p>
     </div>
@@ -868,7 +868,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
             <div className="p-4">
               <h3
                 className="text-[10px] md:text-xs mb-2 leading-relaxed"
-                style={{ fontFamily: "'Press Start 2P', cursive", color: w.accent }}
+                style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace", color: w.accent }}
               >
                 {w.title}
               </h3>
@@ -881,7 +881,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
               <div className="mt-3 pt-3 border-t border-[#54d38a]/20">
                 <div
                   className="text-[9px] uppercase tracking-widest text-[#54d38a]/60 mb-1"
-                  style={{ fontFamily: "'Press Start 2P', cursive" }}
+                  style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
                 >
                   Top Times
                 </div>
@@ -915,7 +915,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
       <div className="mt-8 md:mt-10 text-center">
         <p
           className="text-[#54d38a] text-[10px] animate-pulse tracking-widest uppercase"
-          style={{ fontFamily: "'Press Start 2P', cursive" }}
+          style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
         >
           Tap a world to start
         </p>
@@ -971,18 +971,18 @@ function WinOverlay({
   };
 
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/75 backdrop-blur-sm rounded-lg p-4 overflow-y-auto">
-      <div className="w-full max-w-md bg-[#0a2e21] border-4 border-[#54d38a] shadow-[8px_8px_0_0_#064e3b] p-5">
-        <div className="text-center mb-4">
+    <div className="absolute inset-0 z-20 flex items-start sm:items-center justify-center bg-black/80 backdrop-blur-sm rounded-lg p-2 sm:p-4 overflow-y-auto">
+      <div className="w-full max-w-md bg-[#0a2e21] border-2 sm:border-4 border-[#54d38a] shadow-[4px_4px_0_0_#064e3b] sm:shadow-[8px_8px_0_0_#064e3b] p-3 sm:p-5 my-auto">
+        <div className="text-center mb-3 sm:mb-4">
           <div
-            className="text-[#54d38a] text-2xl mb-2"
-            style={{ fontFamily: "'Press Start 2P', cursive", textShadow: "0 3px 0 #064e3b" }}
+            className="text-[#54d38a] text-lg sm:text-2xl mb-2"
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace", textShadow: "0 3px 0 #064e3b" }}
           >
             YOU WIN!
           </div>
           <div
-            className="text-white text-3xl tabular-nums"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            className="text-white text-2xl sm:text-3xl tabular-nums"
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             {formatTime(timeMs)}
           </div>
@@ -992,7 +992,7 @@ function WinOverlay({
           <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-4">
             <label
               className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center"
-              style={{ fontFamily: "'Press Start 2P', cursive" }}
+              style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
             >
               Enter your initials
             </label>
@@ -1002,8 +1002,8 @@ function WinOverlay({
               onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))}
               maxLength={12}
               placeholder="AAA"
-              className="w-full text-center bg-[#051c14] border-2 border-[#54d38a]/40 focus:border-[#54d38a] outline-none text-white text-2xl py-3 tracking-[0.4em] uppercase"
-              style={{ fontFamily: "'Press Start 2P', cursive" }}
+              className="w-full text-center bg-[#051c14] border-2 border-[#54d38a]/40 focus:border-[#54d38a] outline-none text-white text-xl sm:text-2xl py-2.5 sm:py-3 tracking-[0.3em] sm:tracking-[0.4em] uppercase"
+              style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
             />
             {error && (
               <div className="text-[#fb923c] text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
@@ -1014,7 +1014,7 @@ function WinOverlay({
               type="submit"
               disabled={submitting}
               className="w-full py-3 bg-[#54d38a] text-[#02140e] font-bold tracking-widest uppercase text-xs hover:bg-[#7fe6a8] active:translate-y-0.5 disabled:opacity-50"
-              style={{ fontFamily: "'Press Start 2P', cursive" }}
+              style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
             >
               {submitting ? "Saving..." : "Submit Score"}
             </button>
@@ -1022,7 +1022,7 @@ function WinOverlay({
         ) : (
           <div
             className="text-center text-[#54d38a] text-xs mb-4 animate-pulse"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Score saved!
           </div>
@@ -1031,7 +1031,7 @@ function WinOverlay({
         <div className="border-t-2 border-[#54d38a]/30 pt-3 mb-4">
           <div
             className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center mb-2"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Leaderboard
           </div>
@@ -1044,7 +1044,7 @@ function WinOverlay({
               No scores yet
             </div>
           ) : (
-            <ol className="space-y-1 max-h-48 overflow-y-auto pr-1" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+            <ol className="space-y-1 max-h-36 sm:max-h-48 overflow-y-auto pr-1" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
               {scores.map((s, i) => (
                 <li
                   key={s.id}
@@ -1069,14 +1069,14 @@ function WinOverlay({
           <button
             onClick={onPlayAgain}
             className="flex-1 py-2 bg-[#fbbf24] text-[#02140e] font-bold tracking-widest uppercase text-[10px] hover:brightness-110 active:translate-y-0.5"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Play Again
           </button>
           <button
             onClick={onWorlds}
             className="flex-1 py-2 border-2 border-[#54d38a] text-[#54d38a] font-bold tracking-widest uppercase text-[10px] hover:bg-[#54d38a]/10 active:translate-y-0.5"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Worlds
           </button>
