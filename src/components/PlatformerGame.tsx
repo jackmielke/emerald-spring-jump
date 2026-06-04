@@ -665,6 +665,7 @@ export default function PlatformerGame() {
     const MAX_STEPS = 5; // avoid spiral of death after tab-switch
     let last = performance.now();
     let acc = 0;
+    let timerTick = 0;
     function loop(now: number) {
       const dt = Math.min(now - last, 250); // clamp big gaps (alt-tab)
       last = now;
@@ -677,6 +678,14 @@ export default function PlatformerGame() {
       }
       if (steps === MAX_STEPS) acc = 0;
       draw();
+      // tick the on-screen timer ~10x/sec while playing
+      timerTick += dt;
+      if (timerTick >= 80) {
+        timerTick = 0;
+        if (stateRef.current.status === "playing") {
+          setDisplayMs(performance.now() - startTimeRef.current);
+        }
+      }
       raf = requestAnimationFrame(loop);
     }
     raf = requestAnimationFrame(loop);
