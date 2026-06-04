@@ -215,6 +215,9 @@ export default function PlatformerGame() {
     let t = 0;
 
     const onKey = (e: KeyboardEvent, down: boolean) => {
+      // Don't hijack keys while typing in an input (name entry)
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA")) return;
       const k = e.key.toLowerCase();
       if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w"].includes(k)) {
         e.preventDefault();
