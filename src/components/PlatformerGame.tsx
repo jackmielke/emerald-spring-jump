@@ -923,3 +923,165 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     </div>
   );
 }
+
+function WinOverlay({
+  world,
+  timeMs,
+  onPlayAgain,
+  onWorlds,
+}: {
+  world: WorldId;
+  timeMs: number;
+  onPlayAgain: () => void;
+  onWorlds: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [scores, setScores] = useState<Score[] | null>(null);
+
+  const loadScores = async () => {
+    try {
+      const top = await getTopScores(world as WorldKey, 10);
+      setScores(top);
+    } catch {
+      setScores([]);
+    }
+  };
+
+  useEffect(() => { loadScores(); }, [world]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || submitted) return;
+    const cleaned = name.trim().toUpperCase().slice(0, 12);
+    if (!cleaned) { setError("Enter your initials"); return; }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await submitScore(world as WorldKey, cleaned, timeMs);
+      setSubmitted(true);
+      await loadScores();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/75 backdrop-blur-sm rounded-lg p-4 overflow-y-auto">
+      <div className="w-full max-w-md bg-[#0a2e21] border-4 border-[#54d38a] shadow-[8px_8px_0_0_#064e3b] p-5">
+        <div className="text-center mb-4">
+          <div
+            className="text-[#54d38a] text-2xl mb-2"
+            style={{ fontFamily: "'Press Start 2P', cursive", textShadow: "0 3px 0 #064e3b" }}
+          >
+            YOU WIN!
+          </div>
+          <div
+            className="text-white text-3xl tabular-nums"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            {formatTime(timeMs)}
+          </div>
+        </div>
+
+        {!submitted ? (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-4">
+            <label
+              className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center"
+              style={{ fontFamily: "'Press Start 2P', cursive" }}
+            >
+              Enter your initials
+            </label>
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))}
+              maxLength={12}
+              placeholder="AAA"
+              className="w-full text-center bg-[#051c14] border-2 border-[#54d38a]/40 focus:border-[#54d38a] outline-none text-white text-2xl py-3 tracking-[0.4em] uppercase"
+              style={{ fontFamily: "'Press Start 2P', cursive" }}
+            />
+            {error && (
+              <div className="text-[#fb923c] text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 bg-[#54d38a] text-[#02140e] font-bold tracking-widest uppercase text-xs hover:bg-[#7fe6a8] active:translate-y-0.5 disabled:opacity-50"
+              style={{ fontFamily: "'Press Start 2P', cursive" }}
+            >
+              {submitting ? "Saving..." : "Submit Score"}
+            </button>
+          </form>
+        ) : (
+          <div
+            className="text-center text-[#54d38a] text-xs mb-4 animate-pulse"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Score saved!
+          </div>
+        )}
+
+        <div className="border-t-2 border-[#54d38a]/30 pt-3 mb-4">
+          <div
+            className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center mb-2"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Leaderboard
+          </div>
+          {scores === null ? (
+            <div className="text-[#54d38a]/60 text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+              Loading...
+            </div>
+          ) : scores.length === 0 ? (
+            <div className="text-[#54d38a]/60 text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+              No scores yet
+            </div>
+          ) : (
+            <ol className="space-y-1 max-h-48 overflow-y-auto pr-1" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+              {scores.map((s, i) => (
+                <li
+                  key={s.id}
+                  className={`flex justify-between items-baseline text-sm px-2 py-1 ${
+                    submitted && Math.round(s.time_ms) === Math.round(timeMs) && s.name === name.trim().toUpperCase().slice(0, 12)
+                      ? "bg-[#54d38a]/15 border border-[#54d38a]/60"
+                      : ""
+                  }`}
+                >
+                  <span className="text-[#54d38a]">
+                    <span className="opacity-60 mr-2 tabular-nums">{(i + 1).toString().padStart(2, "0")}</span>
+                    <span className="font-bold">{s.name}</span>
+                  </span>
+                  <span className="tabular-nums text-white">{formatTime(s.time_ms)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={onPlayAgain}
+            className="flex-1 py-2 bg-[#fbbf24] text-[#02140e] font-bold tracking-widest uppercase text-[10px] hover:brightness-110 active:translate-y-0.5"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Play Again
+          </button>
+          <button
+            onClick={onWorlds}
+            className="flex-1 py-2 border-2 border-[#54d38a] text-[#54d38a] font-bold tracking-widest uppercase text-[10px] hover:bg-[#54d38a]/10 active:translate-y-0.5"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Worlds
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
