@@ -641,12 +641,25 @@ export default function PlatformerGame() {
       }
     }
 
-    function loop() {
-      update();
+    const STEP_MS = 1000 / 60;
+    const MAX_STEPS = 5; // avoid spiral of death after tab-switch
+    let last = performance.now();
+    let acc = 0;
+    function loop(now: number) {
+      const dt = Math.min(now - last, 250); // clamp big gaps (alt-tab)
+      last = now;
+      acc += dt * speedRef.current;
+      let steps = 0;
+      while (acc >= STEP_MS && steps < MAX_STEPS) {
+        update();
+        acc -= STEP_MS;
+        steps++;
+      }
+      if (steps === MAX_STEPS) acc = 0;
       draw();
       raf = requestAnimationFrame(loop);
     }
-    loop();
+    raf = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(raf);
