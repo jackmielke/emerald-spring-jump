@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Slider } from "@/components/ui/slider";
+import { formatTime, getTopScores, submitScore, type Score, type WorldKey } from "@/lib/leaderboard";
 
 type Vec = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -188,6 +189,12 @@ export default function PlatformerGame() {
   const speedRef = useRef(1);
   useEffect(() => { speedRef.current = speed; }, [speed]);
 
+  // Run timer
+  const startTimeRef = useRef<number>(0);
+  const finalTimeRef = useRef<number | null>(null);
+  const [displayMs, setDisplayMs] = useState(0);
+  const [finalMs, setFinalMs] = useState<number | null>(null);
+
   useEffect(() => {
     if (!world) return;
     const C = THEMES[world];
@@ -208,6 +215,9 @@ export default function PlatformerGame() {
     let t = 0;
 
     const onKey = (e: KeyboardEvent, down: boolean) => {
+      // Don't hijack keys while typing in an input (name entry)
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA")) return;
       const k = e.key.toLowerCase();
       if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w"].includes(k)) {
         e.preventDefault();
@@ -242,12 +252,22 @@ export default function PlatformerGame() {
     bindTouch("btn-right", "arrowright");
     bindTouch("btn-jump", "arrowup");
 
+    // initialize run timer for first life of this world
+    startTimeRef.current = performance.now();
+    finalTimeRef.current = null;
+    setDisplayMs(0);
+    setFinalMs(null);
+
     function reset() {
       level = buildLevel(world!);
       p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
       cameraX = 0;
       stateRef.current = { score: 0, lives: 3, status: "playing" };
       setScore(0); setLives(3); setStatus("playing");
+      startTimeRef.current = performance.now();
+      finalTimeRef.current = null;
+      setDisplayMs(0);
+      setFinalMs(null);
     }
     resetRef.current = reset;
 
@@ -355,6 +375,12 @@ export default function PlatformerGame() {
 
       // flag
       if (Math.abs(p.x - level.flag.x) < 20) {
+        if (stateRef.current.status === "playing") {
+          const elapsed = performance.now() - startTimeRef.current;
+          finalTimeRef.current = elapsed;
+          setFinalMs(elapsed);
+          setDisplayMs(elapsed);
+        }
         stateRef.current.status = "won";
         setStatus("won");
       }
@@ -645,6 +671,7 @@ export default function PlatformerGame() {
     const MAX_STEPS = 5; // avoid spiral of death after tab-switch
     let last = performance.now();
     let acc = 0;
+    let timerTick = 0;
     function loop(now: number) {
       const dt = Math.min(now - last, 250); // clamp big gaps (alt-tab)
       last = now;
@@ -657,6 +684,14 @@ export default function PlatformerGame() {
       }
       if (steps === MAX_STEPS) acc = 0;
       draw();
+      // tick the on-screen timer ~10x/sec while playing
+      timerTick += dt;
+      if (timerTick >= 80) {
+        timerTick = 0;
+        if (stateRef.current.status === "playing") {
+          setDisplayMs(performance.now() - startTimeRef.current);
+        }
+      }
       raf = requestAnimationFrame(loop);
     }
     raf = requestAnimationFrame(loop);
@@ -674,16 +709,32 @@ export default function PlatformerGame() {
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
-      <div className="flex items-center justify-between w-full max-w-[640px] font-mono text-sm tracking-widest text-foreground">
+      <div className="flex items-center justify-between w-full max-w-[640px] font-mono text-sm tracking-widest text-foreground gap-3 flex-wrap">
         <span>SCORE <span className="text-[color:var(--sun-gold)]">{score.toString().padStart(4, "0")}</span></span>
         <span>LIVES <span className="text-[color:var(--coral-pop)]">{"♥".repeat(Math.max(0, lives))}</span></span>
+        <span>
+          TIME{" "}
+          <span className="text-[color:var(--emerald-glow)] tabular-nums">
+            {formatTime(finalMs ?? displayMs)}
+          </span>
+        </span>
         <span className="opacity-70">{status === "playing" ? "GO!" : status.toUpperCase()}</span>
       </div>
-      <div className="rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] shadow-[0_0_40px_rgba(0,0,0,0.4)] w-full max-w-[640px]">
-        <canvas
-          ref={canvasRef}
-          style={{ imageRendering: "pixelated", width: "100%", height: "auto", display: "block", background: THEMES[world].sky1 }}
-        />
+      <div className="relative w-full max-w-[640px]">
+        <div className="rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] shadow-[0_0_40px_rgba(0,0,0,0.4)] w-full">
+          <canvas
+            ref={canvasRef}
+            style={{ imageRendering: "pixelated", width: "100%", height: "auto", display: "block", background: THEMES[world].sky1 }}
+          />
+        </div>
+        {status === "won" && finalMs != null && (
+          <WinOverlay
+            world={world}
+            timeMs={finalMs}
+            onPlayAgain={() => resetRef.current()}
+            onWorlds={() => setWorld(null)}
+          />
+        )}
       </div>
       <div className="flex gap-3 w-full max-w-[640px] md:hidden select-none">
         <button id="btn-left" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">◀</button>
@@ -725,6 +776,20 @@ export default function PlatformerGame() {
 }
 
 function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
+  const [topByWorld, setTopByWorld] = useState<Record<WorldId, Score[]>>({
+    meadow: [], aurora: [], lava: [],
+  });
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const ids: WorldId[] = ["meadow", "aurora", "lava"];
+      const results = await Promise.all(ids.map((id) => getTopScores(id, 3).catch(() => [])));
+      if (cancelled) return;
+      setTopByWorld({ meadow: results[0], aurora: results[1], lava: results[2] });
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const worlds: { id: WorldId; title: string; sub: string; accent: string; preview: React.ReactNode }[] = [
     {
       id: "meadow",
@@ -813,6 +878,35 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
               >
                 {w.sub}
               </p>
+              <div className="mt-3 pt-3 border-t border-[#54d38a]/20">
+                <div
+                  className="text-[9px] uppercase tracking-widest text-[#54d38a]/60 mb-1"
+                  style={{ fontFamily: "'Press Start 2P', cursive" }}
+                >
+                  Top Times
+                </div>
+                {topByWorld[w.id].length === 0 ? (
+                  <div
+                    className="text-[#54d38a]/40 text-xs"
+                    style={{ fontFamily: "'Silkscreen', sans-serif" }}
+                  >
+                    No runs yet — be first!
+                  </div>
+                ) : (
+                  <ol className="space-y-0.5" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+                    {topByWorld[w.id].map((s, i) => (
+                      <li key={s.id} className="flex justify-between text-xs text-[#54d38a]/80">
+                        <span className="text-[#54d38a]">
+                          {i + 1}. <span className="font-bold">{s.name}</span>
+                        </span>
+                        <span className="tabular-nums" style={{ color: w.accent }}>
+                          {formatTime(s.time_ms)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             </div>
           </button>
         ))}
@@ -825,6 +919,168 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
         >
           Tap a world to start
         </p>
+      </div>
+    </div>
+  );
+}
+
+function WinOverlay({
+  world,
+  timeMs,
+  onPlayAgain,
+  onWorlds,
+}: {
+  world: WorldId;
+  timeMs: number;
+  onPlayAgain: () => void;
+  onWorlds: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [scores, setScores] = useState<Score[] | null>(null);
+
+  const loadScores = async () => {
+    try {
+      const top = await getTopScores(world as WorldKey, 10);
+      setScores(top);
+    } catch {
+      setScores([]);
+    }
+  };
+
+  useEffect(() => { loadScores(); }, [world]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || submitted) return;
+    const cleaned = name.trim().toUpperCase().slice(0, 12);
+    if (!cleaned) { setError("Enter your initials"); return; }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await submitScore(world as WorldKey, cleaned, timeMs);
+      setSubmitted(true);
+      await loadScores();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to submit");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/75 backdrop-blur-sm rounded-lg p-4 overflow-y-auto">
+      <div className="w-full max-w-md bg-[#0a2e21] border-4 border-[#54d38a] shadow-[8px_8px_0_0_#064e3b] p-5">
+        <div className="text-center mb-4">
+          <div
+            className="text-[#54d38a] text-2xl mb-2"
+            style={{ fontFamily: "'Press Start 2P', cursive", textShadow: "0 3px 0 #064e3b" }}
+          >
+            YOU WIN!
+          </div>
+          <div
+            className="text-white text-3xl tabular-nums"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            {formatTime(timeMs)}
+          </div>
+        </div>
+
+        {!submitted ? (
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-4">
+            <label
+              className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center"
+              style={{ fontFamily: "'Press Start 2P', cursive" }}
+            >
+              Enter your initials
+            </label>
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12))}
+              maxLength={12}
+              placeholder="AAA"
+              className="w-full text-center bg-[#051c14] border-2 border-[#54d38a]/40 focus:border-[#54d38a] outline-none text-white text-2xl py-3 tracking-[0.4em] uppercase"
+              style={{ fontFamily: "'Press Start 2P', cursive" }}
+            />
+            {error && (
+              <div className="text-[#fb923c] text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+                {error}
+              </div>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 bg-[#54d38a] text-[#02140e] font-bold tracking-widest uppercase text-xs hover:bg-[#7fe6a8] active:translate-y-0.5 disabled:opacity-50"
+              style={{ fontFamily: "'Press Start 2P', cursive" }}
+            >
+              {submitting ? "Saving..." : "Submit Score"}
+            </button>
+          </form>
+        ) : (
+          <div
+            className="text-center text-[#54d38a] text-xs mb-4 animate-pulse"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Score saved!
+          </div>
+        )}
+
+        <div className="border-t-2 border-[#54d38a]/30 pt-3 mb-4">
+          <div
+            className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center mb-2"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Leaderboard
+          </div>
+          {scores === null ? (
+            <div className="text-[#54d38a]/60 text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+              Loading...
+            </div>
+          ) : scores.length === 0 ? (
+            <div className="text-[#54d38a]/60 text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+              No scores yet
+            </div>
+          ) : (
+            <ol className="space-y-1 max-h-48 overflow-y-auto pr-1" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+              {scores.map((s, i) => (
+                <li
+                  key={s.id}
+                  className={`flex justify-between items-baseline text-sm px-2 py-1 ${
+                    submitted && Math.round(s.time_ms) === Math.round(timeMs) && s.name === name.trim().toUpperCase().slice(0, 12)
+                      ? "bg-[#54d38a]/15 border border-[#54d38a]/60"
+                      : ""
+                  }`}
+                >
+                  <span className="text-[#54d38a]">
+                    <span className="opacity-60 mr-2 tabular-nums">{(i + 1).toString().padStart(2, "0")}</span>
+                    <span className="font-bold">{s.name}</span>
+                  </span>
+                  <span className="tabular-nums text-white">{formatTime(s.time_ms)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <div className="flex gap-2">
+          <button
+            onClick={onPlayAgain}
+            className="flex-1 py-2 bg-[#fbbf24] text-[#02140e] font-bold tracking-widest uppercase text-[10px] hover:brightness-110 active:translate-y-0.5"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Play Again
+          </button>
+          <button
+            onClick={onWorlds}
+            className="flex-1 py-2 border-2 border-[#54d38a] text-[#54d38a] font-bold tracking-widest uppercase text-[10px] hover:bg-[#54d38a]/10 active:translate-y-0.5"
+            style={{ fontFamily: "'Press Start 2P', cursive" }}
+          >
+            Worlds
+          </button>
+        </div>
       </div>
     </div>
   );
