@@ -760,8 +760,8 @@ export default function PlatformerGame() {
         <Slider
           value={[speed]}
           min={0.5}
-          max={1.5}
-          step={0.05}
+          max={7.5}
+          step={0.1}
           onValueChange={(v) => setSpeed(v[0])}
           className="flex-1"
           aria-label="Game speed"
