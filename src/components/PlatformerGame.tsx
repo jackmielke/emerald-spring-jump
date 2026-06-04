@@ -258,6 +258,10 @@ export default function PlatformerGame() {
       cameraX = 0;
       stateRef.current = { score: 0, lives: 3, status: "playing" };
       setScore(0); setLives(3); setStatus("playing");
+      startTimeRef.current = performance.now();
+      finalTimeRef.current = null;
+      setDisplayMs(0);
+      setFinalMs(null);
     }
     resetRef.current = reset;
 
