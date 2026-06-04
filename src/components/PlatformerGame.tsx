@@ -704,6 +704,19 @@ export default function PlatformerGame() {
           ◄ WORLDS
         </button>
       </div>
+      <div className="w-full max-w-[640px] flex items-center gap-4 font-mono text-xs tracking-widest text-foreground">
+        <span className="opacity-70">SPEED</span>
+        <Slider
+          value={[speed]}
+          min={0.5}
+          max={1.5}
+          step={0.05}
+          onValueChange={(v) => setSpeed(v[0])}
+          className="flex-1"
+          aria-label="Game speed"
+        />
+        <span className="w-12 text-right tabular-nums text-[color:var(--sun-gold)]">{speed.toFixed(2)}x</span>
+      </div>
       <p className="font-mono text-xs opacity-70 text-center max-w-[640px]">
         ← → / A D to move · ↑ / W / Space to jump · R to restart
       </p>
