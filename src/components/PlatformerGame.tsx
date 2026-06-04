@@ -252,6 +252,12 @@ export default function PlatformerGame() {
     bindTouch("btn-right", "arrowright");
     bindTouch("btn-jump", "arrowup");
 
+    // initialize run timer for first life of this world
+    startTimeRef.current = performance.now();
+    finalTimeRef.current = null;
+    setDisplayMs(0);
+    setFinalMs(null);
+
     function reset() {
       level = buildLevel(world!);
       p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
