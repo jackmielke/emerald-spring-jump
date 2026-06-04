@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Slider } from "@/components/ui/slider";
 
 type Vec = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
