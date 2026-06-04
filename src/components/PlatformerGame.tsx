@@ -725,16 +725,20 @@ export default function PlatformerGame() {
 }
 
 function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
-  const worlds: { id: WorldId; title: string; sub: string; preview: React.ReactNode }[] = [
+  const worlds: { id: WorldId; title: string; sub: string; accent: string; preview: React.ReactNode }[] = [
     {
       id: "meadow",
       title: "ESMERALDA MEADOW",
       sub: "Sunny hills · classic platforming",
+      accent: "#54d38a",
       preview: (
-        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#7BC4D9,#A8DCC6)" }}>
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#7BC4D9,#A8DCC6)" }}>
           <div className="absolute right-4 top-3 w-6 h-6 rounded-full" style={{ background: "#FFE066", boxShadow: "0 0 16px #FFE066" }} />
           <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#5BAE6E" }} />
           <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#2D5B3B" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
+          </div>
         </div>
       ),
     },
@@ -742,14 +746,18 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
       id: "aurora",
       title: "AURORA CAVERN",
       sub: "Pixel northern lights · crystal cliffs",
+      accent: "#7dd3fc",
       preview: (
-        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#0a0824,#1a1147)" }}>
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#1e1b4b,#4338ca)" }}>
           <div className="absolute inset-x-0 top-0 h-20 opacity-80" style={{
             background: "linear-gradient(180deg, transparent, #5cffd0 30%, #6aa8ff 60%, transparent), repeating-linear-gradient(90deg, transparent 0 18px, rgba(92,255,208,0.15) 18px 22px)",
             filter: "blur(2px)",
           }} />
           <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#2a1147" }} />
           <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#f4f6ff" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a]" />
+          </div>
         </div>
       ),
     },
@@ -757,8 +765,9 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
       id: "lava",
       title: "LAVA FORTRESS",
       sub: "Spike pits · fireballs · scorched stone",
+      accent: "#fb923c",
       preview: (
-        <div className="relative w-full h-32 overflow-hidden rounded-md" style={{ background: "linear-gradient(#2a0808,#6a1a08)" }}>
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#450a0a,#7f1d1d)" }}>
           <div className="absolute inset-x-0 bottom-10 h-16" style={{
             background: "linear-gradient(180deg, transparent, rgba(255,140,40,0.55))",
           }} />
@@ -767,29 +776,56 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
           <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#1a0604" }} />
           <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#4a1a0a" }} />
           <svg className="absolute bottom-10 left-8" width="40" height="10" viewBox="0 0 40 10"><polygon points="0,10 4,0 8,10 12,10 16,0 20,10 24,10 28,0 32,10" fill="#cfd4dc"/></svg>
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
+          </div>
         </div>
       ),
     },
   ];
   return (
-    <div className="flex flex-col items-center gap-6 w-full max-w-[640px] mx-auto">
-      <h2 className="font-mono text-2xl tracking-widest text-foreground">CHOOSE YOUR WORLD</h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full">
+    <div className="w-full max-w-4xl mx-auto bg-[#0a2e21]/80 border-4 border-[#54d38a] p-6 md:p-8 shadow-[8px_8px_0_0_#064e3b]">
+      <h2
+        className="text-white text-xl text-center mb-8 md:mb-10 tracking-widest uppercase"
+        style={{ fontFamily: "'Silkscreen', sans-serif" }}
+      >
+        Choose Your World
+      </h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {worlds.map((w) => (
           <button
             key={w.id}
             onClick={() => onPick(w.id)}
-            className="group text-left rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] bg-card hover:scale-[1.02] active:scale-95 transition-transform"
+            className="group text-left border-2 border-[#54d38a]/30 hover:border-[#54d38a] hover:shadow-[4px_4px_0_0_#54d38a] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all bg-[#051c14] active:translate-x-0 active:translate-y-0 active:shadow-none"
           >
             {w.preview}
-            <div className="p-3">
-              <div className="font-mono font-bold tracking-widest text-foreground">{w.title}</div>
-              <div className="font-mono text-xs opacity-70">{w.sub}</div>
+            <div className="p-4">
+              <h3
+                className="text-[10px] md:text-xs mb-2 leading-relaxed"
+                style={{ fontFamily: "'Press Start 2P', cursive", color: w.accent }}
+              >
+                {w.title}
+              </h3>
+              <p
+                className="text-[#54d38a]/70 text-xs leading-relaxed"
+                style={{ fontFamily: "'Silkscreen', sans-serif" }}
+              >
+                {w.sub}
+              </p>
             </div>
           </button>
         ))}
       </div>
-      <p className="font-mono text-xs opacity-60">Tap a world to start</p>
+
+      <div className="mt-8 md:mt-10 text-center">
+        <p
+          className="text-[#54d38a] text-[10px] animate-pulse tracking-widest uppercase"
+          style={{ fontFamily: "'Press Start 2P', cursive" }}
+        >
+          Tap a world to start
+        </p>
+      </div>
     </div>
   );
 }
