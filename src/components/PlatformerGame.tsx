@@ -776,6 +776,20 @@ export default function PlatformerGame() {
 }
 
 function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
+  const [topByWorld, setTopByWorld] = useState<Record<WorldId, Score[]>>({
+    meadow: [], aurora: [], lava: [],
+  });
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const ids: WorldId[] = ["meadow", "aurora", "lava"];
+      const results = await Promise.all(ids.map((id) => getTopScores(id, 3).catch(() => [])));
+      if (cancelled) return;
+      setTopByWorld({ meadow: results[0], aurora: results[1], lava: results[2] });
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
   const worlds: { id: WorldId; title: string; sub: string; accent: string; preview: React.ReactNode }[] = [
     {
       id: "meadow",
