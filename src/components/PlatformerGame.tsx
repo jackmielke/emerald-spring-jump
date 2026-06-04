@@ -709,16 +709,32 @@ export default function PlatformerGame() {
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
-      <div className="flex items-center justify-between w-full max-w-[640px] font-mono text-sm tracking-widest text-foreground">
+      <div className="flex items-center justify-between w-full max-w-[640px] font-mono text-sm tracking-widest text-foreground gap-3 flex-wrap">
         <span>SCORE <span className="text-[color:var(--sun-gold)]">{score.toString().padStart(4, "0")}</span></span>
         <span>LIVES <span className="text-[color:var(--coral-pop)]">{"♥".repeat(Math.max(0, lives))}</span></span>
+        <span>
+          TIME{" "}
+          <span className="text-[color:var(--emerald-glow)] tabular-nums">
+            {formatTime(finalMs ?? displayMs)}
+          </span>
+        </span>
         <span className="opacity-70">{status === "playing" ? "GO!" : status.toUpperCase()}</span>
       </div>
-      <div className="rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] shadow-[0_0_40px_rgba(0,0,0,0.4)] w-full max-w-[640px]">
-        <canvas
-          ref={canvasRef}
-          style={{ imageRendering: "pixelated", width: "100%", height: "auto", display: "block", background: THEMES[world].sky1 }}
-        />
+      <div className="relative w-full max-w-[640px]">
+        <div className="rounded-lg overflow-hidden border-4 border-[color:var(--emerald-bright)] shadow-[0_0_40px_rgba(0,0,0,0.4)] w-full">
+          <canvas
+            ref={canvasRef}
+            style={{ imageRendering: "pixelated", width: "100%", height: "auto", display: "block", background: THEMES[world].sky1 }}
+          />
+        </div>
+        {status === "won" && finalMs != null && (
+          <WinOverlay
+            world={world}
+            timeMs={finalMs}
+            onPlayAgain={() => resetRef.current()}
+            onWorlds={() => setWorld(null)}
+          />
+        )}
       </div>
       <div className="flex gap-3 w-full max-w-[640px] md:hidden select-none">
         <button id="btn-left" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">◀</button>
