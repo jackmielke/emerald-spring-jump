@@ -184,6 +184,9 @@ export default function PlatformerGame() {
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const stateRef = useRef({ score: 0, lives: 3, status: "playing" as "playing" | "won" | "lost" });
   const [world, setWorld] = useState<WorldId | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const speedRef = useRef(1);
+  useEffect(() => { speedRef.current = speed; }, [speed]);
 
   useEffect(() => {
     if (!world) return;
