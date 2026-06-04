@@ -668,7 +668,7 @@ export default function PlatformerGame() {
     }
 
     const STEP_MS = 1000 / 60;
-    const MAX_STEPS = 5; // avoid spiral of death after tab-switch
+    const MAX_STEPS = 12; // support up to ~7.5× speed without capping
     let last = performance.now();
     let acc = 0;
     let timerTick = 0;
@@ -760,8 +760,8 @@ export default function PlatformerGame() {
         <Slider
           value={[speed]}
           min={0.5}
-          max={1.5}
-          step={0.05}
+          max={7.5}
+          step={0.1}
           onValueChange={(v) => setSpeed(v[0])}
           className="flex-1"
           aria-label="Game speed"
