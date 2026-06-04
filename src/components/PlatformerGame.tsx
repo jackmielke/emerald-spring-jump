@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Slider } from "@/components/ui/slider";
 
 type Vec = { x: number; y: number };
 type Rect = { x: number; y: number; w: number; h: number };
@@ -183,6 +184,9 @@ export default function PlatformerGame() {
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const stateRef = useRef({ score: 0, lives: 3, status: "playing" as "playing" | "won" | "lost" });
   const [world, setWorld] = useState<WorldId | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const speedRef = useRef(1);
+  useEffect(() => { speedRef.current = speed; }, [speed]);
 
   useEffect(() => {
     if (!world) return;
@@ -637,12 +641,25 @@ export default function PlatformerGame() {
       }
     }
 
-    function loop() {
-      update();
+    const STEP_MS = 1000 / 60;
+    const MAX_STEPS = 5; // avoid spiral of death after tab-switch
+    let last = performance.now();
+    let acc = 0;
+    function loop(now: number) {
+      const dt = Math.min(now - last, 250); // clamp big gaps (alt-tab)
+      last = now;
+      acc += dt * speedRef.current;
+      let steps = 0;
+      while (acc >= STEP_MS && steps < MAX_STEPS) {
+        update();
+        acc -= STEP_MS;
+        steps++;
+      }
+      if (steps === MAX_STEPS) acc = 0;
       draw();
       raf = requestAnimationFrame(loop);
     }
-    loop();
+    raf = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(raf);
@@ -686,6 +703,19 @@ export default function PlatformerGame() {
         >
           ◄ WORLDS
         </button>
+      </div>
+      <div className="w-full max-w-[640px] flex items-center gap-4 font-mono text-xs tracking-widest text-foreground">
+        <span className="opacity-70">SPEED</span>
+        <Slider
+          value={[speed]}
+          min={0.5}
+          max={1.5}
+          step={0.05}
+          onValueChange={(v) => setSpeed(v[0])}
+          className="flex-1"
+          aria-label="Game speed"
+        />
+        <span className="w-12 text-right tabular-nums text-[color:var(--sun-gold)]">{speed.toFixed(2)}x</span>
       </div>
       <p className="font-mono text-xs opacity-70 text-center max-w-[640px]">
         ← → / A D to move · ↑ / W / Space to jump · R to restart
