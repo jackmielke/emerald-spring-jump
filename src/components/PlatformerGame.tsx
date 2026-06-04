@@ -189,6 +189,12 @@ export default function PlatformerGame() {
   const speedRef = useRef(1);
   useEffect(() => { speedRef.current = speed; }, [speed]);
 
+  // Run timer
+  const startTimeRef = useRef<number>(0);
+  const finalTimeRef = useRef<number | null>(null);
+  const [displayMs, setDisplayMs] = useState(0);
+  const [finalMs, setFinalMs] = useState<number | null>(null);
+
   useEffect(() => {
     if (!world) return;
     const C = THEMES[world];
