@@ -868,7 +868,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
             <div className="p-4">
               <h3
                 className="text-[10px] md:text-xs mb-2 leading-relaxed"
-                style={{ fontFamily: "'Press Start 2P', cursive", color: w.accent }}
+                style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace", color: w.accent }}
               >
                 {w.title}
               </h3>
@@ -881,7 +881,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
               <div className="mt-3 pt-3 border-t border-[#54d38a]/20">
                 <div
                   className="text-[9px] uppercase tracking-widest text-[#54d38a]/60 mb-1"
-                  style={{ fontFamily: "'Press Start 2P', cursive" }}
+                  style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
                 >
                   Top Times
                 </div>
@@ -915,7 +915,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
       <div className="mt-8 md:mt-10 text-center">
         <p
           className="text-[#54d38a] text-[10px] animate-pulse tracking-widest uppercase"
-          style={{ fontFamily: "'Press Start 2P', cursive" }}
+          style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
         >
           Tap a world to start
         </p>
@@ -976,13 +976,13 @@ function WinOverlay({
         <div className="text-center mb-4">
           <div
             className="text-[#54d38a] text-2xl mb-2"
-            style={{ fontFamily: "'Press Start 2P', cursive", textShadow: "0 3px 0 #064e3b" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace", textShadow: "0 3px 0 #064e3b" }}
           >
             YOU WIN!
           </div>
           <div
             className="text-white text-3xl tabular-nums"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             {formatTime(timeMs)}
           </div>
@@ -992,7 +992,7 @@ function WinOverlay({
           <form onSubmit={handleSubmit} className="flex flex-col gap-3 mb-4">
             <label
               className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center"
-              style={{ fontFamily: "'Press Start 2P', cursive" }}
+              style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
             >
               Enter your initials
             </label>
@@ -1003,7 +1003,7 @@ function WinOverlay({
               maxLength={12}
               placeholder="AAA"
               className="w-full text-center bg-[#051c14] border-2 border-[#54d38a]/40 focus:border-[#54d38a] outline-none text-white text-2xl py-3 tracking-[0.4em] uppercase"
-              style={{ fontFamily: "'Press Start 2P', cursive" }}
+              style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
             />
             {error && (
               <div className="text-[#fb923c] text-xs text-center" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
@@ -1014,7 +1014,7 @@ function WinOverlay({
               type="submit"
               disabled={submitting}
               className="w-full py-3 bg-[#54d38a] text-[#02140e] font-bold tracking-widest uppercase text-xs hover:bg-[#7fe6a8] active:translate-y-0.5 disabled:opacity-50"
-              style={{ fontFamily: "'Press Start 2P', cursive" }}
+              style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
             >
               {submitting ? "Saving..." : "Submit Score"}
             </button>
@@ -1022,7 +1022,7 @@ function WinOverlay({
         ) : (
           <div
             className="text-center text-[#54d38a] text-xs mb-4 animate-pulse"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Score saved!
           </div>
@@ -1031,7 +1031,7 @@ function WinOverlay({
         <div className="border-t-2 border-[#54d38a]/30 pt-3 mb-4">
           <div
             className="text-[#54d38a] text-[10px] uppercase tracking-widest text-center mb-2"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Leaderboard
           </div>
@@ -1069,14 +1069,14 @@ function WinOverlay({
           <button
             onClick={onPlayAgain}
             className="flex-1 py-2 bg-[#fbbf24] text-[#02140e] font-bold tracking-widest uppercase text-[10px] hover:brightness-110 active:translate-y-0.5"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Play Again
           </button>
           <button
             onClick={onWorlds}
             className="flex-1 py-2 border-2 border-[#54d38a] text-[#54d38a] font-bold tracking-widest uppercase text-[10px] hover:bg-[#54d38a]/10 active:translate-y-0.5"
-            style={{ fontFamily: "'Press Start 2P', cursive" }}
+            style={{ fontFamily: "'Press Start 2P', ui-monospace, monospace" }}
           >
             Worlds
           </button>

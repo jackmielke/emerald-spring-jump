@@ -36,7 +36,7 @@ function Index() {
         <h1
           className="text-[#54d38a] text-4xl md:text-5xl font-bold tracking-tighter mb-4"
           style={{
-            fontFamily: "'Press Start 2P', cursive",
+            fontFamily: "'Press Start 2P', ui-monospace, monospace",
             textShadow: "0 4px 0 #064e3b, 0 8px 0 rgba(0,0,0,0.35)",
           }}
         >
