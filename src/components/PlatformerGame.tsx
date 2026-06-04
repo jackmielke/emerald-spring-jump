@@ -282,6 +282,10 @@ export default function PlatformerGame() {
         deathTimer = 120; // ~2 seconds at 60fps
       } else {
         p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
+        startTimeRef.current = performance.now();
+        finalTimeRef.current = null;
+        setDisplayMs(0);
+        setFinalMs(null);
       }
     }
 
