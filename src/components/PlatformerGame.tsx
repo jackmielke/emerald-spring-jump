@@ -878,6 +878,35 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
               >
                 {w.sub}
               </p>
+              <div className="mt-3 pt-3 border-t border-[#54d38a]/20">
+                <div
+                  className="text-[9px] uppercase tracking-widest text-[#54d38a]/60 mb-1"
+                  style={{ fontFamily: "'Press Start 2P', cursive" }}
+                >
+                  Top Times
+                </div>
+                {topByWorld[w.id].length === 0 ? (
+                  <div
+                    className="text-[#54d38a]/40 text-xs"
+                    style={{ fontFamily: "'Silkscreen', sans-serif" }}
+                  >
+                    No runs yet — be first!
+                  </div>
+                ) : (
+                  <ol className="space-y-0.5" style={{ fontFamily: "'Silkscreen', sans-serif" }}>
+                    {topByWorld[w.id].map((s, i) => (
+                      <li key={s.id} className="flex justify-between text-xs text-[#54d38a]/80">
+                        <span className="text-[#54d38a]">
+                          {i + 1}. <span className="font-bold">{s.name}</span>
+                        </span>
+                        <span className="tabular-nums" style={{ color: w.accent }}>
+                          {formatTime(s.time_ms)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
             </div>
           </button>
         ))}
