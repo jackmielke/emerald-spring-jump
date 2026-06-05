@@ -262,8 +262,8 @@ export default function PlatformerGame() {
       level = buildLevel(world!);
       p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
       cameraX = 0;
-      stateRef.current = { score: 0, lives: 5, status: "playing" };
-      setScore(0); setLives(5); setStatus("playing");
+      stateRef.current = { score: 0, lives: 10, status: "playing" };
+      setScore(0); setLives(10); setStatus("playing");
       startTimeRef.current = performance.now();
       finalTimeRef.current = null;
       setDisplayMs(0);
