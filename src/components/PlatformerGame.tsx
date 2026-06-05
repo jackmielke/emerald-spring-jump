@@ -181,7 +181,7 @@ export default function PlatformerGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const resetRef = useRef<() => void>(() => {});
   const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
+  const [lives, setLives] = useState(5);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
   const stateRef = useRef({ score: 0, lives: 3, status: "playing" as "playing" | "won" | "lost" });
   const [world, setWorld] = useState<WorldId | null>(null);
@@ -262,8 +262,8 @@ export default function PlatformerGame() {
       level = buildLevel(world!);
       p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
       cameraX = 0;
-      stateRef.current = { score: 0, lives: 3, status: "playing" };
-      setScore(0); setLives(3); setStatus("playing");
+      stateRef.current = { score: 0, lives: 5, status: "playing" };
+      setScore(0); setLives(5); setStatus("playing");
       startTimeRef.current = performance.now();
       finalTimeRef.current = null;
       setDisplayMs(0);
