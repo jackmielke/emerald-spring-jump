@@ -181,9 +181,9 @@ export default function PlatformerGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const resetRef = useRef<() => void>(() => {});
   const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(5);
+  const [lives, setLives] = useState(10);
   const [status, setStatus] = useState<"playing" | "won" | "lost">("playing");
-  const stateRef = useRef({ score: 0, lives: 3, status: "playing" as "playing" | "won" | "lost" });
+  const stateRef = useRef({ score: 0, lives: 10, status: "playing" as "playing" | "won" | "lost" });
   const [world, setWorld] = useState<WorldId | null>(null);
   const [speed, setSpeed] = useState(1);
   const speedRef = useRef(1);
