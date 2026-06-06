@@ -7,7 +7,18 @@ type Rect = { x: number; y: number; w: number; h: number };
 type Platform = Rect & { kind: "ground" | "block" | "brick" };
 type QBlock = { pl: Platform; hit: boolean };
 type Coin = { x: number; y: number; taken: boolean; bob: number };
-type Enemy = { x: number; y: number; w: number; h: number; vx: number; alive: boolean; minX: number; maxX: number };
+type EnemyKind = "walker" | "jumper" | "flyer";
+type Enemy = {
+  x: number; y: number; w: number; h: number;
+  vx: number; vy: number;
+  alive: boolean;
+  minX: number; maxX: number;
+  kind: EnemyKind;
+  baseY: number;
+  phase: number;
+  onGround: boolean;
+  jumpTimer: number;
+};
 type Hazard =
   | { kind: "spike"; x: number; y: number; w: number; h: number }
   | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number };
@@ -87,20 +98,45 @@ const THEMES: Record<WorldId, Theme> = {
 };
 
 // Level layout — string grid. Each char = TILE.
-// G=ground, B=brick, Q=block(? style), C=coin, E=enemy, P=player start, F=flag, .=empty
+// G=ground, B=brick, Q=block(? style), C=coin, .=empty
+// Enemies: E=walker, J=jumper, Y=flyer. P=player start, F=flag.
+// S=spike (lava), ^=fireball spawner (lava).
+const LEVEL_W = 280;
+function row(len: number, ...spans: [number, string][]): string {
+  const chars = new Array(len).fill(".");
+  for (const [start, str] of spans) {
+    for (let i = 0; i < str.length && start + i < len; i++) chars[start + i] = str[i];
+  }
+  return chars.join("");
+}
+const GROUND_GAPS: [number, number][] = [
+  [39, 2], [109, 2], [164, 2], [200, 3], [238, 2],
+];
+function groundRow(len: number): string {
+  const chars = new Array(len).fill("G");
+  for (const [start, w] of GROUND_GAPS) {
+    for (let i = 0; i < w; i++) chars[start + i] = ".";
+  }
+  return chars.join("");
+}
 const LEVEL = [
-  "............................................................................................................................................",
-  "............................................................................................................................................",
-  "............................................................................................................................................",
-  "............................................................................................................................................",
-  ".............C......................................C..C..C.................................C.C.C...........................................",
-  "............CCC........QBQ.........................BBBBBBBB......QQQ......................BBBBBBB...................QBQBQ...................",
-  ".......C....CCC................CCC.................................................CCC......................................................",
-  "......BQB......................BBB....C..C..C..............Q.......................BBB.........CCC.........BBB.......QQQ....................",
-  "....................................................BB......................................................................................",
-  "...P............E.........E....BBBB.........E........E.........EE........E............E.E........BBBB...........E....E.........E...........F",
-  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  row(LEVEL_W),
+  row(LEVEL_W),
+  row(LEVEL_W),
+  row(LEVEL_W),
+  row(LEVEL_W, [13, "C"], [54, "C..C..C"], [94, "C.C.C"], [150, "Y"], [190, "C..C..C"], [232, "Y"]),
+  row(LEVEL_W, [12, "CCC"], [23, "QBQ"], [52, "BBBBBBBB"], [66, "QQQ"], [91, "BBBBBBB"], [115, "QBQBQ"], [150, "BBBB"], [180, "QBQ"], [220, "BBBBBB"], [255, "QQQ"]),
+  row(LEVEL_W, [7, "C"], [12, "CCC"], [32, "CCC"], [84, "CCC"], [130, "CC"], [170, "Y"], [205, "CCC"], [260, "CC"]),
+  row(LEVEL_W, [6, "BQB"], [31, "BBB"], [39, "C..C..C"], [60, "Q"], [84, "BBB"], [97, "CCC"], [109, "BBB"], [117, "QQQ"], [155, "BB"], [195, "QBQ"], [240, "BBBB"]),
+  row(LEVEL_W, [52, "BB"], [142, "BBBB"], [180, "B"], [225, "BB"]),
+  row(LEVEL_W,
+    [3, "P"],
+    [16, "E"], [26, "J"], [34, "BBBB"], [45, "E"], [54, "Y"], [64, "EE"], [74, "J"],
+    [86, "E.E"], [98, "BBBB"], [115, "J"], [120, "E"], [128, "E"], [140, "J"],
+    [152, "E"], [162, "Y"], [172, "BBB"], [184, "E"], [195, "J"], [206, "EE"],
+    [218, "Y"], [228, "BB"], [240, "J"], [250, "E"], [262, "E"], [LEVEL_W - 2, "F"]),
+  groundRow(LEVEL_W),
+  groundRow(LEVEL_W),
 ];
 
 // Lava world derives from the base level but sprinkles spikes on the ground
@@ -108,11 +144,14 @@ const LEVEL = [
 const LAVA_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
   if (r === 9) {
-    const spikeCols = [22, 23, 46, 47, 48, 64, 65, 88, 89, 90, 108, 109, 118, 119, 120];
+    const spikeCols = [
+      22, 23, 46, 47, 48, 64, 65, 88, 89, 90, 108, 109, 118, 119, 120,
+      150, 151, 168, 169, 188, 189, 210, 211, 212, 230, 231, 252, 253, 268, 269,
+    ];
     for (const c of spikeCols) if (chars[c] === ".") chars[c] = "S";
   }
   if (r === 3) {
-    const fbCols = [18, 36, 54, 72, 90, 108, 126];
+    const fbCols = [18, 36, 54, 72, 90, 108, 126, 148, 166, 184, 202, 220, 238, 256, 274];
     for (const c of fbCols) if (chars[c] === ".") chars[c] = "^";
   }
   return chars.join("");
@@ -147,10 +186,27 @@ function buildLevel(worldId: WorldId) {
         qblocks.push({ pl, hit: false });
       }
       else if (ch === "C") coins.push({ x: x + TILE / 2, y: y + TILE / 2, taken: false, bob: Math.random() * Math.PI * 2 });
-      else if (ch === "E") {
+      else if (ch === "E" || ch === "J" || ch === "Y") {
         const minX = Math.max(0, x - TILE * 3);
         const maxX = x + TILE * 3;
-        enemies.push({ x, y: y + 4, w: TILE - 4, h: TILE - 4, vx: -1.1, alive: true, minX, maxX });
+        const kind: EnemyKind = ch === "J" ? "jumper" : ch === "Y" ? "flyer" : "walker";
+        const baseY = ch === "Y" ? y - TILE * 2 : y + 4;
+        enemies.push({
+          x,
+          y: baseY,
+          w: TILE - 4,
+          h: TILE - 4,
+          vx: kind === "flyer" ? -1.6 : -1.1,
+          vy: 0,
+          alive: true,
+          minX,
+          maxX,
+          kind,
+          baseY,
+          phase: (col * 0.5) % (Math.PI * 2),
+          onGround: false,
+          jumpTimer: Math.floor(Math.random() * 90),
+        });
       } else if (ch === "S") {
         // spike sits on the surface — small dangerous rect
         hazards.push({ kind: "spike", x: x + 2, y: y + TILE - 14, w: TILE - 4, h: 14 });
@@ -361,9 +417,37 @@ export default function PlatformerGame() {
       // enemies
       for (const e of level.enemies) {
         if (!e.alive) continue;
-        e.x += e.vx;
-        if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
-        if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+        if (e.kind === "flyer") {
+          // sine-wave horizontal patrol with gentle vertical bob
+          e.x += e.vx;
+          if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
+          if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+          e.y = e.baseY + Math.sin(t * 0.05 + e.phase) * 18;
+        } else if (e.kind === "jumper") {
+          // walks and periodically hops
+          e.x += e.vx;
+          if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
+          if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+          e.vy += GRAVITY;
+          if (e.vy > 14) e.vy = 14;
+          e.y += e.vy;
+          e.onGround = false;
+          for (const pl of level.platforms) {
+            if (aabb(e, pl)) {
+              if (e.vy > 0) { e.y = pl.y - e.h; e.vy = 0; e.onGround = true; }
+              else if (e.vy < 0) { e.y = pl.y + pl.h; e.vy = 0; }
+            }
+          }
+          e.jumpTimer--;
+          if (e.jumpTimer <= 0 && e.onGround) {
+            e.vy = -10;
+            e.jumpTimer = 70 + Math.floor(Math.random() * 40);
+          }
+        } else {
+          e.x += e.vx;
+          if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
+          if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+        }
         if (aabb(p, e)) {
           // stomp
           if (p.vy > 2 && p.y + p.h - e.y < 16) {
@@ -549,25 +633,63 @@ export default function PlatformerGame() {
       if (!e.alive) return;
       const x = e.x - cameraX;
       const y = e.y;
-      // body
-      px(x + 2, y + 6, e.w - 4, e.h - 10, C.enemy);
-      px(x, y + 10, 2, e.h - 14, C.enemy);
-      px(x + e.w - 2, y + 10, 2, e.h - 14, C.enemy);
-      // dome highlight
-      px(x + 4, y + 6, e.w - 8, 3, C.enemyDark);
-      // eyes
-      px(x + 7, y + 14, 4, 4, "#fff");
-      px(x + e.w - 11, y + 14, 4, 4, "#fff");
-      px(x + 8, y + 15, 2, 2, "#000");
-      px(x + e.w - 10, y + 15, 2, 2, "#000");
-      // feet
-      const f = Math.floor(t / 10) % 2;
-      px(x + 2, y + e.h - 4, 8, 4, C.enemyFoot);
-      px(x + e.w - 10, y + e.h - 4, 8, 4, C.enemyFoot);
-      if (f) {
-        px(x + 2, y + e.h - 2, 4, 2, C.enemyDark);
+      if (e.kind === "flyer") {
+        // bat-like flyer with flapping wings
+        const flap = Math.floor(t / 6) % 2;
+        // wings
+        ctx.fillStyle = C.enemy;
+        if (flap) {
+          px(x - 8, y + 6, 8, 4, C.enemy);
+          px(x + e.w, y + 6, 8, 4, C.enemy);
+        } else {
+          px(x - 6, y + 2, 6, 6, C.enemy);
+          px(x + e.w, y + 2, 6, 6, C.enemy);
+        }
+        // body
+        px(x + 2, y + 6, e.w - 4, e.h - 10, C.enemy);
+        px(x + 4, y + 6, e.w - 8, 3, C.enemyDark);
+        // eyes (red)
+        px(x + 6, y + 12, 4, 3, "#ff3a3a");
+        px(x + e.w - 10, y + 12, 4, 3, "#ff3a3a");
+        // fangs
+        px(x + 8, y + 18, 2, 3, "#fff");
+        px(x + e.w - 10, y + 18, 2, 3, "#fff");
+      } else if (e.kind === "jumper") {
+        // springy frog-like enemy in green
+        const squash = e.onGround ? 0 : -3;
+        const bodyH = e.h - 10 - squash;
+        ctx.fillStyle = "#3aa84a";
+        px(x + 2, y + 6 - squash, e.w - 4, bodyH, "#3aa84a");
+        px(x, y + 10 - squash, 2, bodyH - 4, "#3aa84a");
+        px(x + e.w - 2, y + 10 - squash, 2, bodyH - 4, "#3aa84a");
+        // back highlight
+        px(x + 4, y + 6 - squash, e.w - 8, 3, "#1f6a2a");
+        // big bug eyes on top
+        px(x + 5, y + 2 - squash, 5, 5, "#fff");
+        px(x + e.w - 10, y + 2 - squash, 5, 5, "#fff");
+        px(x + 6, y + 3 - squash, 2, 2, "#000");
+        px(x + e.w - 9, y + 3 - squash, 2, 2, "#000");
+        // feet
+        px(x + 1, y + e.h - 3, 6, 3, "#1f6a2a");
+        px(x + e.w - 7, y + e.h - 3, 6, 3, "#1f6a2a");
       } else {
-        px(x + e.w - 6, y + e.h - 2, 4, 2, C.enemyDark);
+        // walker (original)
+        px(x + 2, y + 6, e.w - 4, e.h - 10, C.enemy);
+        px(x, y + 10, 2, e.h - 14, C.enemy);
+        px(x + e.w - 2, y + 10, 2, e.h - 14, C.enemy);
+        px(x + 4, y + 6, e.w - 8, 3, C.enemyDark);
+        px(x + 7, y + 14, 4, 4, "#fff");
+        px(x + e.w - 11, y + 14, 4, 4, "#fff");
+        px(x + 8, y + 15, 2, 2, "#000");
+        px(x + e.w - 10, y + 15, 2, 2, "#000");
+        const f = Math.floor(t / 10) % 2;
+        px(x + 2, y + e.h - 4, 8, 4, C.enemyFoot);
+        px(x + e.w - 10, y + e.h - 4, 8, 4, C.enemyFoot);
+        if (f) {
+          px(x + 2, y + e.h - 2, 4, 2, C.enemyDark);
+        } else {
+          px(x + e.w - 6, y + e.h - 2, 4, 2, C.enemyDark);
+        }
       }
     }
 
