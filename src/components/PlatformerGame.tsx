@@ -305,6 +305,7 @@ export default function PlatformerGame() {
     level.platforms.push(bossBarrier);
     let barrierActive = true;
     let bossTriggered = false;
+    const checkpoint = { x: 0, y: 0, active: false };
 
     const onKey = (e: KeyboardEvent, down: boolean) => {
       // Don't hijack keys while typing in an input (name entry)
