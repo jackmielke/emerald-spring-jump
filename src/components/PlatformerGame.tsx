@@ -305,6 +305,7 @@ export default function PlatformerGame() {
     level.platforms.push(bossBarrier);
     let barrierActive = true;
     let bossTriggered = false;
+    const checkpoint = { x: 0, y: 0, active: false };
 
     const onKey = (e: KeyboardEvent, down: boolean) => {
       // Don't hijack keys while typing in an input (name entry)
@@ -350,16 +351,7 @@ export default function PlatformerGame() {
     setDisplayMs(0);
     setFinalMs(null);
 
-    function reset() {
-      level = buildLevel(world!);
-      p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
-      cameraX = 0;
-      stateRef.current = { score: 0, lives: 10, status: "playing" };
-      setScore(0); setLives(10); setStatus("playing");
-      startTimeRef.current = performance.now();
-      finalTimeRef.current = null;
-      setDisplayMs(0);
-      setFinalMs(null);
+    function resetBoss() {
       boss.x = (LEVEL_W - 14) * TILE;
       boss.y = 10 * TILE - BOSS_H;
       boss.vx = -1.5;
@@ -372,9 +364,25 @@ export default function PlatformerGame() {
       boss.attackTimer = 90;
       boss.jumpTimer = 120;
       boss.projectiles = [];
-      level.platforms.push(bossBarrier);
-      barrierActive = true;
-      bossTriggered = false;
+      if (!barrierActive) {
+        level.platforms.push(bossBarrier);
+        barrierActive = true;
+      }
+      bossTriggered = true;
+    }
+
+    function reset() {
+      level = buildLevel(world!);
+      p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
+      cameraX = 0;
+      stateRef.current = { score: 0, lives: 10, status: "playing" };
+      setScore(0); setLives(10); setStatus("playing");
+      startTimeRef.current = performance.now();
+      finalTimeRef.current = null;
+      setDisplayMs(0);
+      setFinalMs(null);
+      resetBoss();
+      checkpoint.active = false;
     }
     resetRef.current = reset;
 
@@ -388,7 +396,15 @@ export default function PlatformerGame() {
         setStatus("lost");
         deathTimer = 120; // ~2 seconds at 60fps
       } else {
-        p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
+        if (checkpoint.active) {
+          p.x = checkpoint.x;
+          p.y = checkpoint.y;
+          p.vx = 0;
+          p.vy = 0;
+          resetBoss();
+        } else {
+          p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
+        }
         startTimeRef.current = performance.now();
         finalTimeRef.current = null;
         setDisplayMs(0);
@@ -514,7 +530,12 @@ export default function PlatformerGame() {
 
       // ===== Boss =====
       if (boss.alive) {
-        if (!bossTriggered && p.x + p.w > bossArenaMinX) bossTriggered = true;
+        if (!bossTriggered && p.x + p.w > bossArenaMinX) {
+          bossTriggered = true;
+          checkpoint.active = true;
+          checkpoint.x = bossArenaMinX - TILE * 4;
+          checkpoint.y = level.player.y;
+        }
         if (bossTriggered) {
           const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
           const walkSpeed = phase2 ? 2.6 : 1.5;
@@ -960,12 +981,29 @@ export default function PlatformerGame() {
       }
     }
 
+    function drawCheckpoint() {
+      if (!checkpoint.active) return;
+      const x = checkpoint.x - cameraX;
+      if (x + TILE < 0 || x > VIEW_W) return;
+      const poleX = x + 10;
+      const topY = checkpoint.y - 32;
+      ctx.fillStyle = "#54d38a";
+      ctx.fillRect(poleX, topY, 3, 32);
+      ctx.beginPath();
+      ctx.moveTo(poleX + 3, topY);
+      ctx.lineTo(poleX + 22, topY + 8);
+      ctx.lineTo(poleX + 3, topY + 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     function draw() {
       drawSky();
       for (const pl of level.platforms) drawTile(pl);
       for (const c of level.coins) drawCoin(c);
       for (const e of level.enemies) drawEnemy(e);
       for (const h of level.hazards) drawHazard(h);
+      drawCheckpoint();
       drawBoss();
       drawFlag();
       drawPlayer();
