@@ -351,16 +351,7 @@ export default function PlatformerGame() {
     setDisplayMs(0);
     setFinalMs(null);
 
-    function reset() {
-      level = buildLevel(world!);
-      p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
-      cameraX = 0;
-      stateRef.current = { score: 0, lives: 10, status: "playing" };
-      setScore(0); setLives(10); setStatus("playing");
-      startTimeRef.current = performance.now();
-      finalTimeRef.current = null;
-      setDisplayMs(0);
-      setFinalMs(null);
+    function resetBoss() {
       boss.x = (LEVEL_W - 14) * TILE;
       boss.y = 10 * TILE - BOSS_H;
       boss.vx = -1.5;
@@ -373,9 +364,25 @@ export default function PlatformerGame() {
       boss.attackTimer = 90;
       boss.jumpTimer = 120;
       boss.projectiles = [];
-      level.platforms.push(bossBarrier);
-      barrierActive = true;
-      bossTriggered = false;
+      if (!barrierActive) {
+        level.platforms.push(bossBarrier);
+        barrierActive = true;
+      }
+      bossTriggered = true;
+    }
+
+    function reset() {
+      level = buildLevel(world!);
+      p = { x: level.player.x, y: level.player.y, w: 24, h: 28, vx: 0, vy: 0, onGround: false, facing: 1, anim: 0 };
+      cameraX = 0;
+      stateRef.current = { score: 0, lives: 10, status: "playing" };
+      setScore(0); setLives(10); setStatus("playing");
+      startTimeRef.current = performance.now();
+      finalTimeRef.current = null;
+      setDisplayMs(0);
+      setFinalMs(null);
+      resetBoss();
+      checkpoint.active = false;
     }
     resetRef.current = reset;
 
