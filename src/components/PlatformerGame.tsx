@@ -530,7 +530,12 @@ export default function PlatformerGame() {
 
       // ===== Boss =====
       if (boss.alive) {
-        if (!bossTriggered && p.x + p.w > bossArenaMinX) bossTriggered = true;
+        if (!bossTriggered && p.x + p.w > bossArenaMinX) {
+          bossTriggered = true;
+          checkpoint.active = true;
+          checkpoint.x = bossArenaMinX - TILE * 4;
+          checkpoint.y = level.player.y;
+        }
         if (bossTriggered) {
           const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
           const walkSpeed = phase2 ? 2.6 : 1.5;
