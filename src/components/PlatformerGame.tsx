@@ -417,9 +417,37 @@ export default function PlatformerGame() {
       // enemies
       for (const e of level.enemies) {
         if (!e.alive) continue;
-        e.x += e.vx;
-        if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
-        if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+        if (e.kind === "flyer") {
+          // sine-wave horizontal patrol with gentle vertical bob
+          e.x += e.vx;
+          if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
+          if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+          e.y = e.baseY + Math.sin(t * 0.05 + e.phase) * 18;
+        } else if (e.kind === "jumper") {
+          // walks and periodically hops
+          e.x += e.vx;
+          if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
+          if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+          e.vy += GRAVITY;
+          if (e.vy > 14) e.vy = 14;
+          e.y += e.vy;
+          e.onGround = false;
+          for (const pl of level.platforms) {
+            if (aabb(e, pl)) {
+              if (e.vy > 0) { e.y = pl.y - e.h; e.vy = 0; e.onGround = true; }
+              else if (e.vy < 0) { e.y = pl.y + pl.h; e.vy = 0; }
+            }
+          }
+          e.jumpTimer--;
+          if (e.jumpTimer <= 0 && e.onGround) {
+            e.vy = -10;
+            e.jumpTimer = 70 + Math.floor(Math.random() * 40);
+          }
+        } else {
+          e.x += e.vx;
+          if (e.x < e.minX) { e.x = e.minX; e.vx *= -1; }
+          if (e.x > e.maxX) { e.x = e.maxX; e.vx *= -1; }
+        }
         if (aabb(p, e)) {
           // stomp
           if (p.vy > 2 && p.y + p.h - e.y < 16) {
