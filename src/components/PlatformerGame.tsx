@@ -900,6 +900,7 @@ export default function PlatformerGame() {
       for (const c of level.coins) drawCoin(c);
       for (const e of level.enemies) drawEnemy(e);
       for (const h of level.hazards) drawHazard(h);
+      drawBoss();
       drawFlag();
       drawPlayer();
 
