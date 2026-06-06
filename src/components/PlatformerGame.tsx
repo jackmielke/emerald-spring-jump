@@ -270,6 +270,42 @@ export default function PlatformerGame() {
     let raf = 0;
     let t = 0;
 
+    // ===== Boss arena =====
+    // Boss stands on the ground near the end of the level. A tall brick
+    // barrier blocks the flag until the boss is defeated.
+    const BOSS_W = 64, BOSS_H = 56;
+    const BOSS_MAX_HP = 4;
+    const bossArenaMinX = (LEVEL_W - 30) * TILE;
+    const bossArenaMaxX = (LEVEL_W - 5) * TILE - BOSS_W;
+    type BossProjectile = { x: number; y: number; vx: number; vy: number; w: number; h: number; life: number };
+    const boss = {
+      x: (LEVEL_W - 14) * TILE,
+      y: 10 * TILE - BOSS_H,
+      w: BOSS_W,
+      h: BOSS_H,
+      vx: -1.5,
+      vy: 0,
+      onGround: false,
+      hp: BOSS_MAX_HP,
+      alive: true,
+      defeated: false,
+      invul: 0,
+      attackTimer: 90,
+      jumpTimer: 120,
+      projectiles: [] as BossProjectile[],
+    };
+    // Tall barrier in front of the flag (a single tall platform rect)
+    const bossBarrier: Platform = {
+      x: (LEVEL_W - 4) * TILE,
+      y: 5 * TILE,
+      w: TILE,
+      h: 5 * TILE,
+      kind: "brick",
+    };
+    level.platforms.push(bossBarrier);
+    let barrierActive = true;
+    let bossTriggered = false;
+
     const onKey = (e: KeyboardEvent, down: boolean) => {
       // Don't hijack keys while typing in an input (name entry)
       const tgt = e.target as HTMLElement | null;
@@ -324,6 +360,21 @@ export default function PlatformerGame() {
       finalTimeRef.current = null;
       setDisplayMs(0);
       setFinalMs(null);
+      boss.x = (LEVEL_W - 14) * TILE;
+      boss.y = 10 * TILE - BOSS_H;
+      boss.vx = -1.5;
+      boss.vy = 0;
+      boss.onGround = false;
+      boss.hp = BOSS_MAX_HP;
+      boss.alive = true;
+      boss.defeated = false;
+      boss.invul = 0;
+      boss.attackTimer = 90;
+      boss.jumpTimer = 120;
+      boss.projectiles = [];
+      level.platforms.push(bossBarrier);
+      barrierActive = true;
+      bossTriggered = false;
     }
     resetRef.current = reset;
 
@@ -461,8 +512,79 @@ export default function PlatformerGame() {
         }
       }
 
+      // ===== Boss =====
+      if (boss.alive) {
+        if (!bossTriggered && p.x + p.w > bossArenaMinX) bossTriggered = true;
+        if (bossTriggered) {
+          const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
+          const walkSpeed = phase2 ? 2.6 : 1.5;
+          if (boss.vx < 0) boss.vx = -walkSpeed;
+          else boss.vx = walkSpeed;
+          boss.x += boss.vx;
+          if (boss.x < bossArenaMinX) { boss.x = bossArenaMinX; boss.vx = walkSpeed; }
+          if (boss.x > bossArenaMaxX) { boss.x = bossArenaMaxX; boss.vx = -walkSpeed; }
+          boss.vy += GRAVITY;
+          if (boss.vy > 14) boss.vy = 14;
+          boss.y += boss.vy;
+          boss.onGround = false;
+          for (const pl of level.platforms) {
+            if (pl === bossBarrier) continue;
+            if (aabb(boss, pl)) {
+              if (boss.vy > 0) { boss.y = pl.y - boss.h; boss.vy = 0; boss.onGround = true; }
+              else if (boss.vy < 0) { boss.y = pl.y + pl.h; boss.vy = 0; }
+            }
+          }
+          boss.jumpTimer--;
+          if (boss.jumpTimer <= 0 && boss.onGround) {
+            boss.vy = phase2 ? -14 : -10;
+            boss.jumpTimer = phase2 ? 70 : 110;
+          }
+          if (phase2) {
+            boss.attackTimer--;
+            if (boss.attackTimer <= 0) {
+              boss.attackTimer = 75;
+              const sx = boss.x + boss.w / 2 - 7;
+              const sy = boss.y + 8;
+              const dir = p.x < boss.x ? -1 : 1;
+              boss.projectiles.push({ x: sx, y: sy, vx: 2.4 * dir, vy: -4, w: 14, h: 14, life: 180 });
+            }
+          }
+          if (boss.invul > 0) boss.invul--;
+          if (aabb(p, boss)) {
+            if (p.vy > 2 && p.y + p.h - boss.y < 20 && boss.invul === 0) {
+              boss.hp -= 1;
+              boss.invul = 40;
+              p.vy = -10;
+              stateRef.current.score += 100;
+              setScore(stateRef.current.score);
+              if (boss.hp <= 0) {
+                boss.alive = false;
+                boss.defeated = true;
+                stateRef.current.score += 500;
+                setScore(stateRef.current.score);
+                if (barrierActive) {
+                  const idx = level.platforms.indexOf(bossBarrier);
+                  if (idx >= 0) level.platforms.splice(idx, 1);
+                  barrierActive = false;
+                }
+              }
+            } else if (boss.invul === 0) {
+              loseLife();
+            }
+          }
+        }
+        for (const pr of boss.projectiles) {
+          pr.life--;
+          pr.vy += GRAVITY * 0.6;
+          pr.x += pr.vx;
+          pr.y += pr.vy;
+          if (aabb(p, pr)) { pr.life = 0; loseLife(); break; }
+        }
+        boss.projectiles = boss.projectiles.filter((pr) => pr.life > 0 && pr.y < level.worldH);
+      }
+
       // flag
-      if (Math.abs(p.x - level.flag.x) < 20) {
+      if (Math.abs(p.x - level.flag.x) < 20 && !boss.alive) {
         if (stateRef.current.status === "playing") {
           const elapsed = performance.now() - startTimeRef.current;
           finalTimeRef.current = elapsed;
@@ -727,6 +849,72 @@ export default function PlatformerGame() {
       }
     }
 
+    function drawBoss() {
+      if (!boss.alive && !boss.defeated) return;
+      // projectiles always drawn while present
+      for (const pr of boss.projectiles) {
+        const px0 = pr.x - cameraX;
+        ctx.fillStyle = "rgba(255,80,20,0.55)";
+        ctx.fillRect(px0 - 2, pr.y - 2, pr.w + 4, pr.h + 4);
+        ctx.fillStyle = "#ff7020";
+        ctx.fillRect(px0, pr.y, pr.w, pr.h);
+        ctx.fillStyle = "#ffd060";
+        ctx.fillRect(px0 + 3, pr.y + 3, pr.w - 6, pr.h - 6);
+      }
+      if (!boss.alive) return;
+      const x = Math.floor(boss.x - cameraX);
+      const y = Math.floor(boss.y);
+      if (x + boss.w < -20 || x > VIEW_W + 20) return;
+      const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
+      const flicker = boss.invul > 0 && Math.floor(t / 3) % 2 === 0;
+      const body = phase2 ? "#7a1f1f" : "#3a1a4a";
+      const bodyDark = phase2 ? "#3a0a0a" : "#1a0824";
+      const accent = phase2 ? "#ff5a3a" : "#9a5cff";
+      if (flicker) {
+        ctx.globalAlpha = 0.5;
+      }
+      // shadow
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillRect(x + 4, y + boss.h - 3, boss.w - 8, 4);
+      // body
+      px(x, y + 8, boss.w, boss.h - 12, body);
+      px(x, y + 8, boss.w, 3, accent);
+      px(x, y + boss.h - 7, boss.w, 3, bodyDark);
+      // spikes on top
+      ctx.fillStyle = bodyDark;
+      for (let i = 0; i < 5; i++) {
+        const sx = x + 6 + i * 12;
+        ctx.beginPath();
+        ctx.moveTo(sx, y + 8);
+        ctx.lineTo(sx + 5, y);
+        ctx.lineTo(sx + 10, y + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // eyes
+      const eyeY = y + 18;
+      px(x + 14, eyeY, 10, 8, "#fff");
+      px(x + boss.w - 24, eyeY, 10, 8, "#fff");
+      const pupilDir = boss.vx < 0 ? -2 : 2;
+      px(x + 16 + pupilDir, eyeY + 2, 4, 5, "#000");
+      px(x + boss.w - 22 + pupilDir, eyeY + 2, 4, 5, "#000");
+      // mouth / fangs
+      px(x + 18, y + boss.h - 18, boss.w - 36, 5, bodyDark);
+      px(x + 20, y + boss.h - 13, 3, 4, "#fff");
+      px(x + boss.w - 23, y + boss.h - 13, 3, 4, "#fff");
+      ctx.globalAlpha = 1;
+      // HP bar
+      const barW = boss.w;
+      const barX = x;
+      const barY = y - 10;
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
+      ctx.fillStyle = "#3a0a0a";
+      ctx.fillRect(barX, barY, barW, 4);
+      ctx.fillStyle = phase2 ? "#ff5a3a" : "#5cff80";
+      ctx.fillRect(barX, barY, Math.max(0, (barW * boss.hp) / BOSS_MAX_HP), 4);
+    }
+
     function drawFlag() {
       const x = level.flag.x - cameraX;
       // pole
@@ -778,6 +966,7 @@ export default function PlatformerGame() {
       for (const c of level.coins) drawCoin(c);
       for (const e of level.enemies) drawEnemy(e);
       for (const h of level.hazards) drawHazard(h);
+      drawBoss();
       drawFlag();
       drawPlayer();
 
