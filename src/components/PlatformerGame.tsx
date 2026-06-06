@@ -512,8 +512,79 @@ export default function PlatformerGame() {
         }
       }
 
+      // ===== Boss =====
+      if (boss.alive) {
+        if (!bossTriggered && p.x + p.w > bossArenaMinX) bossTriggered = true;
+        if (bossTriggered) {
+          const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
+          const walkSpeed = phase2 ? 2.6 : 1.5;
+          if (boss.vx < 0) boss.vx = -walkSpeed;
+          else boss.vx = walkSpeed;
+          boss.x += boss.vx;
+          if (boss.x < bossArenaMinX) { boss.x = bossArenaMinX; boss.vx = walkSpeed; }
+          if (boss.x > bossArenaMaxX) { boss.x = bossArenaMaxX; boss.vx = -walkSpeed; }
+          boss.vy += GRAVITY;
+          if (boss.vy > 14) boss.vy = 14;
+          boss.y += boss.vy;
+          boss.onGround = false;
+          for (const pl of level.platforms) {
+            if (pl === bossBarrier) continue;
+            if (aabb(boss, pl)) {
+              if (boss.vy > 0) { boss.y = pl.y - boss.h; boss.vy = 0; boss.onGround = true; }
+              else if (boss.vy < 0) { boss.y = pl.y + pl.h; boss.vy = 0; }
+            }
+          }
+          boss.jumpTimer--;
+          if (boss.jumpTimer <= 0 && boss.onGround) {
+            boss.vy = phase2 ? -14 : -10;
+            boss.jumpTimer = phase2 ? 70 : 110;
+          }
+          if (phase2) {
+            boss.attackTimer--;
+            if (boss.attackTimer <= 0) {
+              boss.attackTimer = 75;
+              const sx = boss.x + boss.w / 2 - 7;
+              const sy = boss.y + 8;
+              const dir = p.x < boss.x ? -1 : 1;
+              boss.projectiles.push({ x: sx, y: sy, vx: 2.4 * dir, vy: -4, w: 14, h: 14, life: 180 });
+            }
+          }
+          if (boss.invul > 0) boss.invul--;
+          if (aabb(p, boss)) {
+            if (p.vy > 2 && p.y + p.h - boss.y < 20 && boss.invul === 0) {
+              boss.hp -= 1;
+              boss.invul = 40;
+              p.vy = -10;
+              stateRef.current.score += 100;
+              setScore(stateRef.current.score);
+              if (boss.hp <= 0) {
+                boss.alive = false;
+                boss.defeated = true;
+                stateRef.current.score += 500;
+                setScore(stateRef.current.score);
+                if (barrierActive) {
+                  const idx = level.platforms.indexOf(bossBarrier);
+                  if (idx >= 0) level.platforms.splice(idx, 1);
+                  barrierActive = false;
+                }
+              }
+            } else if (boss.invul === 0) {
+              loseLife();
+            }
+          }
+        }
+        for (const pr of boss.projectiles) {
+          pr.life--;
+          pr.vy += GRAVITY * 0.6;
+          pr.x += pr.vx;
+          pr.y += pr.vy;
+          if (aabb(p, pr)) { pr.life = 0; loseLife(); break; }
+        }
+        boss.projectiles = boss.projectiles.filter((pr) => pr.life > 0 && pr.y < level.worldH);
+      }
+
       // flag
-      if (Math.abs(p.x - level.flag.x) < 20) {
+      if (Math.abs(p.x - level.flag.x) < 20 && !boss.alive) {
         if (stateRef.current.status === "playing") {
           const elapsed = performance.now() - startTimeRef.current;
           finalTimeRef.current = elapsed;
