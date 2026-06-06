@@ -672,7 +672,7 @@ export default function PlatformerGame() {
     }
 
     const STEP_MS = 1000 / 60;
-    const MAX_STEPS = 12; // support up to ~7.5× speed without capping
+    const MAX_STEPS = 1_000_000; // support up to 1,000,000× speed
     let last = performance.now();
     let acc = 0;
     let timerTick = 0;
@@ -764,8 +764,8 @@ export default function PlatformerGame() {
         <Slider
           value={[speed]}
           min={0.5}
-          max={7.5}
-          step={0.1}
+          max={1000000}
+          step={1000}
           onValueChange={(v) => setSpeed(v[0])}
           className="flex-1"
           aria-label="Game speed"
