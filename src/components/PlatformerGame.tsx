@@ -8,6 +8,8 @@ type Platform = Rect & { kind: "ground" | "block" | "brick" };
 type QBlock = { pl: Platform; hit: boolean };
 type Coin = { x: number; y: number; taken: boolean; bob: number };
 type Enemy = { x: number; y: number; w: number; h: number; vx: number; alive: boolean; minX: number; maxX: number };
+type EnemyKind = "walker" | "jumper" | "flyer";
+type EnemyEx = Enemy & { kind: EnemyKind; vy: number; baseY: number; phase: number };
 type Hazard =
   | { kind: "spike"; x: number; y: number; w: number; h: number }
   | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number };
