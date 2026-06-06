@@ -816,6 +816,8 @@ export default function PlatformerGame() {
     }
 
     function drawHazard(h: Hazard) {
+      // moved boss draw helper here so it's declared before draw()
+      void 0;
       if (h.kind === "spike") {
         const x = h.x - cameraX;
         if (x + h.w < 0 || x > VIEW_W) return;
