@@ -849,6 +849,72 @@ export default function PlatformerGame() {
       }
     }
 
+    function drawBoss() {
+      if (!boss.alive && !boss.defeated) return;
+      // projectiles always drawn while present
+      for (const pr of boss.projectiles) {
+        const px0 = pr.x - cameraX;
+        ctx.fillStyle = "rgba(255,80,20,0.55)";
+        ctx.fillRect(px0 - 2, pr.y - 2, pr.w + 4, pr.h + 4);
+        ctx.fillStyle = "#ff7020";
+        ctx.fillRect(px0, pr.y, pr.w, pr.h);
+        ctx.fillStyle = "#ffd060";
+        ctx.fillRect(px0 + 3, pr.y + 3, pr.w - 6, pr.h - 6);
+      }
+      if (!boss.alive) return;
+      const x = Math.floor(boss.x - cameraX);
+      const y = Math.floor(boss.y);
+      if (x + boss.w < -20 || x > VIEW_W + 20) return;
+      const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
+      const flicker = boss.invul > 0 && Math.floor(t / 3) % 2 === 0;
+      const body = phase2 ? "#7a1f1f" : "#3a1a4a";
+      const bodyDark = phase2 ? "#3a0a0a" : "#1a0824";
+      const accent = phase2 ? "#ff5a3a" : "#9a5cff";
+      if (flicker) {
+        ctx.globalAlpha = 0.5;
+      }
+      // shadow
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.fillRect(x + 4, y + boss.h - 3, boss.w - 8, 4);
+      // body
+      px(x, y + 8, boss.w, boss.h - 12, body);
+      px(x, y + 8, boss.w, 3, accent);
+      px(x, y + boss.h - 7, boss.w, 3, bodyDark);
+      // spikes on top
+      ctx.fillStyle = bodyDark;
+      for (let i = 0; i < 5; i++) {
+        const sx = x + 6 + i * 12;
+        ctx.beginPath();
+        ctx.moveTo(sx, y + 8);
+        ctx.lineTo(sx + 5, y);
+        ctx.lineTo(sx + 10, y + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // eyes
+      const eyeY = y + 18;
+      px(x + 14, eyeY, 10, 8, "#fff");
+      px(x + boss.w - 24, eyeY, 10, 8, "#fff");
+      const pupilDir = boss.vx < 0 ? -2 : 2;
+      px(x + 16 + pupilDir, eyeY + 2, 4, 5, "#000");
+      px(x + boss.w - 22 + pupilDir, eyeY + 2, 4, 5, "#000");
+      // mouth / fangs
+      px(x + 18, y + boss.h - 18, boss.w - 36, 5, bodyDark);
+      px(x + 20, y + boss.h - 13, 3, 4, "#fff");
+      px(x + boss.w - 23, y + boss.h - 13, 3, 4, "#fff");
+      ctx.globalAlpha = 1;
+      // HP bar
+      const barW = boss.w;
+      const barX = x;
+      const barY = y - 10;
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(barX - 1, barY - 1, barW + 2, 6);
+      ctx.fillStyle = "#3a0a0a";
+      ctx.fillRect(barX, barY, barW, 4);
+      ctx.fillStyle = phase2 ? "#ff5a3a" : "#5cff80";
+      ctx.fillRect(barX, barY, Math.max(0, (barW * boss.hp) / BOSS_MAX_HP), 4);
+    }
+
     function drawFlag() {
       const x = level.flag.x - cameraX;
       // pole
