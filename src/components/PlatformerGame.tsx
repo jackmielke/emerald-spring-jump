@@ -186,10 +186,27 @@ function buildLevel(worldId: WorldId) {
         qblocks.push({ pl, hit: false });
       }
       else if (ch === "C") coins.push({ x: x + TILE / 2, y: y + TILE / 2, taken: false, bob: Math.random() * Math.PI * 2 });
-      else if (ch === "E") {
+      else if (ch === "E" || ch === "J" || ch === "Y") {
         const minX = Math.max(0, x - TILE * 3);
         const maxX = x + TILE * 3;
-        enemies.push({ x, y: y + 4, w: TILE - 4, h: TILE - 4, vx: -1.1, alive: true, minX, maxX });
+        const kind: EnemyKind = ch === "J" ? "jumper" : ch === "Y" ? "flyer" : "walker";
+        const baseY = ch === "Y" ? y - TILE * 2 : y + 4;
+        enemies.push({
+          x,
+          y: baseY,
+          w: TILE - 4,
+          h: TILE - 4,
+          vx: kind === "flyer" ? -1.6 : -1.1,
+          vy: 0,
+          alive: true,
+          minX,
+          maxX,
+          kind,
+          baseY,
+          phase: (col * 0.5) % (Math.PI * 2),
+          onGround: false,
+          jumpTimer: Math.floor(Math.random() * 90),
+        });
       } else if (ch === "S") {
         // spike sits on the surface — small dangerous rect
         hazards.push({ kind: "spike", x: x + 2, y: y + TILE - 14, w: TILE - 4, h: 14 });
