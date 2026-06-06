@@ -396,7 +396,15 @@ export default function PlatformerGame() {
         setStatus("lost");
         deathTimer = 120; // ~2 seconds at 60fps
       } else {
-        p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
+        if (checkpoint.active) {
+          p.x = checkpoint.x;
+          p.y = checkpoint.y;
+          p.vx = 0;
+          p.vy = 0;
+          resetBoss();
+        } else {
+          p.x = level.player.x; p.y = level.player.y; p.vx = 0; p.vy = 0;
+        }
         startTimeRef.current = performance.now();
         finalTimeRef.current = null;
         setDisplayMs(0);
