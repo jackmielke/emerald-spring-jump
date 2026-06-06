@@ -270,6 +270,42 @@ export default function PlatformerGame() {
     let raf = 0;
     let t = 0;
 
+    // ===== Boss arena =====
+    // Boss stands on the ground near the end of the level. A tall brick
+    // barrier blocks the flag until the boss is defeated.
+    const BOSS_W = 64, BOSS_H = 56;
+    const BOSS_MAX_HP = 4;
+    const bossArenaMinX = (LEVEL_W - 30) * TILE;
+    const bossArenaMaxX = (LEVEL_W - 5) * TILE - BOSS_W;
+    type BossProjectile = { x: number; y: number; vx: number; vy: number; w: number; h: number; life: number };
+    const boss = {
+      x: (LEVEL_W - 14) * TILE,
+      y: 10 * TILE - BOSS_H,
+      w: BOSS_W,
+      h: BOSS_H,
+      vx: -1.5,
+      vy: 0,
+      onGround: false,
+      hp: BOSS_MAX_HP,
+      alive: true,
+      defeated: false,
+      invul: 0,
+      attackTimer: 90,
+      jumpTimer: 120,
+      projectiles: [] as BossProjectile[],
+    };
+    // Tall barrier in front of the flag (a single tall platform rect)
+    const bossBarrier: Platform = {
+      x: (LEVEL_W - 4) * TILE,
+      y: 5 * TILE,
+      w: TILE,
+      h: 5 * TILE,
+      kind: "brick",
+    };
+    level.platforms.push(bossBarrier);
+    let barrierActive = true;
+    let bossTriggered = false;
+
     const onKey = (e: KeyboardEvent, down: boolean) => {
       // Don't hijack keys while typing in an input (name entry)
       const tgt = e.target as HTMLElement | null;
@@ -324,6 +360,21 @@ export default function PlatformerGame() {
       finalTimeRef.current = null;
       setDisplayMs(0);
       setFinalMs(null);
+      boss.x = (LEVEL_W - 14) * TILE;
+      boss.y = 10 * TILE - BOSS_H;
+      boss.vx = -1.5;
+      boss.vy = 0;
+      boss.onGround = false;
+      boss.hp = BOSS_MAX_HP;
+      boss.alive = true;
+      boss.defeated = false;
+      boss.invul = 0;
+      boss.attackTimer = 90;
+      boss.jumpTimer = 120;
+      boss.projectiles = [];
+      level.platforms.push(bossBarrier);
+      barrierActive = true;
+      bossTriggered = false;
     }
     resetRef.current = reset;
 
