@@ -98,20 +98,45 @@ const THEMES: Record<WorldId, Theme> = {
 };
 
 // Level layout — string grid. Each char = TILE.
-// G=ground, B=brick, Q=block(? style), C=coin, E=enemy, P=player start, F=flag, .=empty
+// G=ground, B=brick, Q=block(? style), C=coin, .=empty
+// Enemies: E=walker, J=jumper, Y=flyer. P=player start, F=flag.
+// S=spike (lava), ^=fireball spawner (lava).
+const LEVEL_W = 280;
+function row(len: number, ...spans: [number, string][]): string {
+  const chars = new Array(len).fill(".");
+  for (const [start, str] of spans) {
+    for (let i = 0; i < str.length && start + i < len; i++) chars[start + i] = str[i];
+  }
+  return chars.join("");
+}
+const GROUND_GAPS: [number, number][] = [
+  [39, 2], [109, 2], [164, 2], [200, 3], [238, 2],
+];
+function groundRow(len: number): string {
+  const chars = new Array(len).fill("G");
+  for (const [start, w] of GROUND_GAPS) {
+    for (let i = 0; i < w; i++) chars[start + i] = ".";
+  }
+  return chars.join("");
+}
 const LEVEL = [
-  "............................................................................................................................................",
-  "............................................................................................................................................",
-  "............................................................................................................................................",
-  "............................................................................................................................................",
-  ".............C......................................C..C..C.................................C.C.C...........................................",
-  "............CCC........QBQ.........................BBBBBBBB......QQQ......................BBBBBBB...................QBQBQ...................",
-  ".......C....CCC................CCC.................................................CCC......................................................",
-  "......BQB......................BBB....C..C..C..............Q.......................BBB.........CCC.........BBB.......QQQ....................",
-  "....................................................BB......................................................................................",
-  "...P............E.........E....BBBB.........E........E.........EE........E............E.E........BBBB...........E....E.........E...........F",
-  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
-  "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGG..GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG",
+  row(LEVEL_W),
+  row(LEVEL_W),
+  row(LEVEL_W),
+  row(LEVEL_W),
+  row(LEVEL_W, [13, "C"], [54, "C..C..C"], [94, "C.C.C"], [150, "Y"], [190, "C..C..C"], [232, "Y"]),
+  row(LEVEL_W, [12, "CCC"], [23, "QBQ"], [52, "BBBBBBBB"], [66, "QQQ"], [91, "BBBBBBB"], [115, "QBQBQ"], [150, "BBBB"], [180, "QBQ"], [220, "BBBBBB"], [255, "QQQ"]),
+  row(LEVEL_W, [7, "C"], [12, "CCC"], [32, "CCC"], [84, "CCC"], [130, "CC"], [170, "Y"], [205, "CCC"], [260, "CC"]),
+  row(LEVEL_W, [6, "BQB"], [31, "BBB"], [39, "C..C..C"], [60, "Q"], [84, "BBB"], [97, "CCC"], [109, "BBB"], [117, "QQQ"], [155, "BB"], [195, "QBQ"], [240, "BBBB"]),
+  row(LEVEL_W, [52, "BB"], [142, "BBBB"], [180, "B"], [225, "BB"]),
+  row(LEVEL_W,
+    [3, "P"],
+    [16, "E"], [26, "J"], [34, "BBBB"], [45, "E"], [54, "Y"], [64, "EE"], [74, "J"],
+    [86, "E.E"], [98, "BBBB"], [115, "J"], [120, "E"], [128, "E"], [140, "J"],
+    [152, "E"], [162, "Y"], [172, "BBB"], [184, "E"], [195, "J"], [206, "EE"],
+    [218, "Y"], [228, "BB"], [240, "J"], [250, "E"], [262, "E"], [LEVEL_W - 2, "F"]),
+  groundRow(LEVEL_W),
+  groundRow(LEVEL_W),
 ];
 
 // Lava world derives from the base level but sprinkles spikes on the ground
@@ -119,11 +144,14 @@ const LEVEL = [
 const LAVA_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
   if (r === 9) {
-    const spikeCols = [22, 23, 46, 47, 48, 64, 65, 88, 89, 90, 108, 109, 118, 119, 120];
+    const spikeCols = [
+      22, 23, 46, 47, 48, 64, 65, 88, 89, 90, 108, 109, 118, 119, 120,
+      150, 151, 168, 169, 188, 189, 210, 211, 212, 230, 231, 252, 253, 268, 269,
+    ];
     for (const c of spikeCols) if (chars[c] === ".") chars[c] = "S";
   }
   if (r === 3) {
-    const fbCols = [18, 36, 54, 72, 90, 108, 126];
+    const fbCols = [18, 36, 54, 72, 90, 108, 126, 148, 166, 184, 202, 220, 238, 256, 274];
     for (const c of fbCols) if (chars[c] === ".") chars[c] = "^";
   }
   return chars.join("");
