@@ -981,6 +981,22 @@ export default function PlatformerGame() {
       }
     }
 
+    function drawCheckpoint() {
+      if (!checkpoint.active) return;
+      const x = checkpoint.x - cameraX;
+      if (x + TILE < 0 || x > VIEW_W) return;
+      const poleX = x + 10;
+      const topY = checkpoint.y - 32;
+      ctx.fillStyle = "#54d38a";
+      ctx.fillRect(poleX, topY, 3, 32);
+      ctx.beginPath();
+      ctx.moveTo(poleX + 3, topY);
+      ctx.lineTo(poleX + 22, topY + 8);
+      ctx.lineTo(poleX + 3, topY + 16);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     function draw() {
       drawSky();
       for (const pl of level.platforms) drawTile(pl);
