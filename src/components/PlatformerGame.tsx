@@ -633,25 +633,63 @@ export default function PlatformerGame() {
       if (!e.alive) return;
       const x = e.x - cameraX;
       const y = e.y;
-      // body
-      px(x + 2, y + 6, e.w - 4, e.h - 10, C.enemy);
-      px(x, y + 10, 2, e.h - 14, C.enemy);
-      px(x + e.w - 2, y + 10, 2, e.h - 14, C.enemy);
-      // dome highlight
-      px(x + 4, y + 6, e.w - 8, 3, C.enemyDark);
-      // eyes
-      px(x + 7, y + 14, 4, 4, "#fff");
-      px(x + e.w - 11, y + 14, 4, 4, "#fff");
-      px(x + 8, y + 15, 2, 2, "#000");
-      px(x + e.w - 10, y + 15, 2, 2, "#000");
-      // feet
-      const f = Math.floor(t / 10) % 2;
-      px(x + 2, y + e.h - 4, 8, 4, C.enemyFoot);
-      px(x + e.w - 10, y + e.h - 4, 8, 4, C.enemyFoot);
-      if (f) {
-        px(x + 2, y + e.h - 2, 4, 2, C.enemyDark);
+      if (e.kind === "flyer") {
+        // bat-like flyer with flapping wings
+        const flap = Math.floor(t / 6) % 2;
+        // wings
+        ctx.fillStyle = C.enemy;
+        if (flap) {
+          px(x - 8, y + 6, 8, 4, C.enemy);
+          px(x + e.w, y + 6, 8, 4, C.enemy);
+        } else {
+          px(x - 6, y + 2, 6, 6, C.enemy);
+          px(x + e.w, y + 2, 6, 6, C.enemy);
+        }
+        // body
+        px(x + 2, y + 6, e.w - 4, e.h - 10, C.enemy);
+        px(x + 4, y + 6, e.w - 8, 3, C.enemyDark);
+        // eyes (red)
+        px(x + 6, y + 12, 4, 3, "#ff3a3a");
+        px(x + e.w - 10, y + 12, 4, 3, "#ff3a3a");
+        // fangs
+        px(x + 8, y + 18, 2, 3, "#fff");
+        px(x + e.w - 10, y + 18, 2, 3, "#fff");
+      } else if (e.kind === "jumper") {
+        // springy frog-like enemy in green
+        const squash = e.onGround ? 0 : -3;
+        const bodyH = e.h - 10 - squash;
+        ctx.fillStyle = "#3aa84a";
+        px(x + 2, y + 6 - squash, e.w - 4, bodyH, "#3aa84a");
+        px(x, y + 10 - squash, 2, bodyH - 4, "#3aa84a");
+        px(x + e.w - 2, y + 10 - squash, 2, bodyH - 4, "#3aa84a");
+        // back highlight
+        px(x + 4, y + 6 - squash, e.w - 8, 3, "#1f6a2a");
+        // big bug eyes on top
+        px(x + 5, y + 2 - squash, 5, 5, "#fff");
+        px(x + e.w - 10, y + 2 - squash, 5, 5, "#fff");
+        px(x + 6, y + 3 - squash, 2, 2, "#000");
+        px(x + e.w - 9, y + 3 - squash, 2, 2, "#000");
+        // feet
+        px(x + 1, y + e.h - 3, 6, 3, "#1f6a2a");
+        px(x + e.w - 7, y + e.h - 3, 6, 3, "#1f6a2a");
       } else {
-        px(x + e.w - 6, y + e.h - 2, 4, 2, C.enemyDark);
+        // walker (original)
+        px(x + 2, y + 6, e.w - 4, e.h - 10, C.enemy);
+        px(x, y + 10, 2, e.h - 14, C.enemy);
+        px(x + e.w - 2, y + 10, 2, e.h - 14, C.enemy);
+        px(x + 4, y + 6, e.w - 8, 3, C.enemyDark);
+        px(x + 7, y + 14, 4, 4, "#fff");
+        px(x + e.w - 11, y + 14, 4, 4, "#fff");
+        px(x + 8, y + 15, 2, 2, "#000");
+        px(x + e.w - 10, y + 15, 2, 2, "#000");
+        const f = Math.floor(t / 10) % 2;
+        px(x + 2, y + e.h - 4, 8, 4, C.enemyFoot);
+        px(x + e.w - 10, y + e.h - 4, 8, 4, C.enemyFoot);
+        if (f) {
+          px(x + 2, y + e.h - 2, 4, 2, C.enemyDark);
+        } else {
+          px(x + e.w - 6, y + e.h - 2, 4, 2, C.enemyDark);
+        }
       }
     }
 
