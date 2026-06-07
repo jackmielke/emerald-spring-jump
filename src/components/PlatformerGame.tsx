@@ -983,7 +983,7 @@ export default function PlatformerGame() {
         }
         ctx.fillStyle = "#6a7080";
         ctx.fillRect(x, base - 2, h.w, 2);
-      } else {
+      } else if (h.kind === "fireball") {
         const y = h.baseY + Math.sin(t * 0.05 + h.phase) * h.amp;
         const x = h.x - cameraX;
         if (x + h.w < 0 || x > VIEW_W) return;
@@ -996,6 +996,62 @@ export default function PlatformerGame() {
         ctx.fillRect(x + 3, y + 3, h.w - 6, h.h - 6);
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(x + 6, y + 6, 4, 4);
+      } else if (h.kind === "tornado") {
+        const wx = h.baseX + Math.sin(t * 0.03 + h.phase) * h.amp;
+        const x = wx - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // swirling funnel — stacked ovals widening downward
+        for (let i = 0; i < h.h; i += 6) {
+          const sway = Math.sin(t * 0.2 + i * 0.3 + h.phase) * 4;
+          const widen = 4 + (i / h.h) * (h.w - 4);
+          const cx = x + h.w / 2 + sway;
+          ctx.fillStyle = i % 12 === 0 ? "rgba(220,235,255,0.85)" : "rgba(180,210,240,0.6)";
+          ctx.fillRect(cx - widen / 2, h.y + i, widen, 4);
+        }
+        // debris specks
+        for (let i = 0; i < 6; i++) {
+          const sy = h.y + ((t * 4 + i * 23) % h.h);
+          const sx = x + h.w / 2 + Math.sin(t * 0.3 + i) * (h.w / 2 - 4);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+      } else if (h.kind === "quicksand") {
+        const x = h.x - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // dark sand pool with rippling surface
+        ctx.fillStyle = "#5a3a18";
+        ctx.fillRect(x, h.y + 2, h.w, h.h - 2);
+        ctx.fillStyle = "#3a2410";
+        ctx.fillRect(x, h.y + h.h - 3, h.w, 3);
+        ctx.fillStyle = "#8a5a28";
+        for (let i = 0; i < h.w; i += 4) {
+          const ry = h.y + 2 + Math.sin(t * 0.1 + i * 0.4 + h.phase) * 1.5;
+          ctx.fillRect(x + i, ry, 3, 2);
+        }
+        // bubble
+        const bx = x + ((t * 0.7) % h.w);
+        ctx.fillStyle = "#c08850";
+        ctx.fillRect(bx, h.y + 4 + Math.sin(t * 0.2) * 2, 3, 3);
+      } else {
+        // icicle
+        const x = h.x - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // shadow on ground when falling
+        if (h.falling) {
+          ctx.fillStyle = "rgba(0,0,0,0.25)";
+          ctx.fillRect(x, 12 * TILE - 4, h.w, 3);
+        }
+        ctx.fillStyle = "#bfeaff";
+        ctx.beginPath();
+        ctx.moveTo(x, h.baseY);
+        ctx.lineTo(x + h.w, h.baseY);
+        ctx.lineTo(x + h.w / 2, h.baseY + h.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#7fc8ec";
+        ctx.fillRect(x + 2, h.baseY + 2, h.w - 4, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + h.w / 2 - 1, h.baseY + 2, 2, h.h - 6);
       }
     }
 
