@@ -21,7 +21,10 @@ type Enemy = {
 };
 type Hazard =
   | { kind: "spike"; x: number; y: number; w: number; h: number }
-  | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number };
+  | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number }
+  | { kind: "tornado"; baseX: number; y: number; w: number; h: number; phase: number; amp: number }
+  | { kind: "quicksand"; x: number; y: number; w: number; h: number; phase: number }
+  | { kind: "icicle"; x: number; baseY: number; w: number; h: number; falling: boolean; vy: number; triggerX: number };
 
 const TILE = 32;
 const GRAVITY = 0.6;
@@ -196,49 +199,36 @@ const LAVA_LEVEL = LEVEL.map((row, r) => {
   return chars.join("");
 });
 
-// Sky Kingdom: swap most ground walkers for flying enemies and sprinkle
-// extra mid-air brick "cloud" platforms.
+// Sky Kingdom: tall tornado columns sway across the sky between platforms.
 const SKY_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
-  if (r === 9) {
-    for (let i = 0; i < chars.length; i++) {
-      if (chars[i] === "E") chars[i] = "Y";
-    }
-  }
   if (r === 5) {
     const cloudCols = [20, 21, 22, 76, 77, 134, 135, 136, 178, 179, 215, 216, 217, 260, 261];
     for (const c of cloudCols) if (chars[c] === ".") chars[c] = "B";
   }
+  if (r === 9) {
+    const tornadoCols = [42, 78, 124, 158, 192, 224, 256];
+    for (const c of tornadoCols) if (chars[c] === ".") chars[c] = "T";
+  }
   return chars.join("");
 });
 
-// Sunbaked Dunes: line every ground gap with spikes (cactus pits) and add
-// extra jumping enemies on the surface.
+// Sunbaked Dunes: ground-level quicksand pools you can't stand on.
 const DESERT_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
   if (r === 9) {
-    // spikes on the lip of every pit
-    const lipCols = [38, 41, 108, 111, 163, 166, 199, 203, 237, 240];
-    for (const c of lipCols) if (chars[c] === ".") chars[c] = "S";
-    // turn some walkers into jumpers
-    const jumpyCols = [16, 45, 64, 86, 120, 152, 184, 206, 250, 262];
-    for (const c of jumpyCols) if (chars[c] === "E") chars[c] = "J";
+    const qsCols = [20, 50, 80, 100, 130, 156, 180, 215, 246, 264];
+    for (const c of qsCols) if (chars[c] === ".") chars[c] = "~";
   }
   return chars.join("");
 });
 
-// Glacier Peaks: lots of jumpers (slippery springs) plus a few falling
-// "icicles" rendered with the fireball spawner.
+// Glacier Peaks: icicles dangle from above and drop when you walk under them.
 const ICE_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
-  if (r === 9) {
-    for (let i = 0; i < chars.length; i++) {
-      if (chars[i] === "E") chars[i] = "J";
-    }
-  }
-  if (r === 3) {
-    const iciCols = [30, 60, 100, 130, 175, 210, 245, 270];
-    for (const c of iciCols) if (chars[c] === ".") chars[c] = "^";
+  if (r === 0) {
+    const iciCols = [18, 32, 56, 78, 102, 126, 148, 172, 198, 222, 244, 268];
+    for (const c of iciCols) if (chars[c] === ".") chars[c] = "I";
   }
   return chars.join("");
 });
@@ -322,6 +312,39 @@ function buildLevel(worldId: WorldId) {
           h: 16,
           phase: (col * 0.7 + row) % (Math.PI * 2),
           amp: TILE * 3 + (col % 3) * TILE,
+        });
+      } else if (ch === "T") {
+        // sky tornado: tall swirling column that sways across a wide range
+        hazards.push({
+          kind: "tornado",
+          baseX: x,
+          y: y - TILE * 3,
+          w: 22,
+          h: TILE * 6,
+          phase: (col * 0.3) % (Math.PI * 2),
+          amp: TILE * 2.5,
+        });
+      } else if (ch === "~") {
+        // desert quicksand: ground-level deadly pit patch
+        hazards.push({
+          kind: "quicksand",
+          x,
+          y: y + TILE - 12,
+          w: TILE,
+          h: 12,
+          phase: (col * 0.4) % (Math.PI * 2),
+        });
+      } else if (ch === "I") {
+        // ice icicle: hangs from ceiling, falls when player nears
+        hazards.push({
+          kind: "icicle",
+          x: x + 4,
+          baseY: y,
+          w: TILE - 8,
+          h: TILE,
+          falling: false,
+          vy: 0,
+          triggerX: x + TILE / 2,
         });
       } else if (ch === "P") player = { x, y };
       else if (ch === "F") flag = { x: x + TILE / 2, y };
@@ -719,17 +742,40 @@ export default function PlatformerGame() {
         setStatus("won");
       }
 
-      // hazards (spikes + fireballs)
+      // hazards
+      let killed = false;
       for (const h of level.hazards) {
         let rect: Rect;
         if (h.kind === "spike") {
           rect = { x: h.x, y: h.y, w: h.w, h: h.h };
-        } else {
+        } else if (h.kind === "fireball") {
           const y = h.baseY + Math.sin(t * 0.05 + h.phase) * h.amp;
           rect = { x: h.x, y, w: h.w, h: h.h };
+        } else if (h.kind === "tornado") {
+          const x = h.baseX + Math.sin(t * 0.03 + h.phase) * h.amp;
+          rect = { x, y: h.y, w: h.w, h: h.h };
+        } else if (h.kind === "quicksand") {
+          rect = { x: h.x, y: h.y, w: h.w, h: h.h };
+        } else {
+          // icicle: trigger fall when player approaches; advance gravity
+          if (!h.falling && Math.abs(p.x - h.triggerX) < TILE * 3) {
+            h.falling = true;
+          }
+          if (h.falling) {
+            h.vy += GRAVITY * 0.9;
+            h.baseY += h.vy;
+            if (h.baseY > level.worldH) {
+              // reset above original spawn to fall again
+              h.baseY = -TILE;
+              h.vy = 0;
+              h.falling = false;
+            }
+          }
+          rect = { x: h.x, y: h.baseY, w: h.w, h: h.h };
         }
-        if (aabb(p, rect)) { loseLife(); break; }
+        if (aabb(p, rect)) { loseLife(); killed = true; break; }
       }
+      if (killed) { /* loseLife handled */ }
 
       // camera
       cameraX = Math.max(0, Math.min(level.worldW - VIEW_W, p.x - VIEW_W / 2 + p.w / 2));
@@ -957,7 +1003,7 @@ export default function PlatformerGame() {
         }
         ctx.fillStyle = "#6a7080";
         ctx.fillRect(x, base - 2, h.w, 2);
-      } else {
+      } else if (h.kind === "fireball") {
         const y = h.baseY + Math.sin(t * 0.05 + h.phase) * h.amp;
         const x = h.x - cameraX;
         if (x + h.w < 0 || x > VIEW_W) return;
@@ -970,6 +1016,62 @@ export default function PlatformerGame() {
         ctx.fillRect(x + 3, y + 3, h.w - 6, h.h - 6);
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(x + 6, y + 6, 4, 4);
+      } else if (h.kind === "tornado") {
+        const wx = h.baseX + Math.sin(t * 0.03 + h.phase) * h.amp;
+        const x = wx - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // swirling funnel — stacked ovals widening downward
+        for (let i = 0; i < h.h; i += 6) {
+          const sway = Math.sin(t * 0.2 + i * 0.3 + h.phase) * 4;
+          const widen = 4 + (i / h.h) * (h.w - 4);
+          const cx = x + h.w / 2 + sway;
+          ctx.fillStyle = i % 12 === 0 ? "rgba(220,235,255,0.85)" : "rgba(180,210,240,0.6)";
+          ctx.fillRect(cx - widen / 2, h.y + i, widen, 4);
+        }
+        // debris specks
+        for (let i = 0; i < 6; i++) {
+          const sy = h.y + ((t * 4 + i * 23) % h.h);
+          const sx = x + h.w / 2 + Math.sin(t * 0.3 + i) * (h.w / 2 - 4);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+      } else if (h.kind === "quicksand") {
+        const x = h.x - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // dark sand pool with rippling surface
+        ctx.fillStyle = "#5a3a18";
+        ctx.fillRect(x, h.y + 2, h.w, h.h - 2);
+        ctx.fillStyle = "#3a2410";
+        ctx.fillRect(x, h.y + h.h - 3, h.w, 3);
+        ctx.fillStyle = "#8a5a28";
+        for (let i = 0; i < h.w; i += 4) {
+          const ry = h.y + 2 + Math.sin(t * 0.1 + i * 0.4 + h.phase) * 1.5;
+          ctx.fillRect(x + i, ry, 3, 2);
+        }
+        // bubble
+        const bx = x + ((t * 0.7) % h.w);
+        ctx.fillStyle = "#c08850";
+        ctx.fillRect(bx, h.y + 4 + Math.sin(t * 0.2) * 2, 3, 3);
+      } else {
+        // icicle
+        const x = h.x - cameraX;
+        if (x + h.w < 0 || x > VIEW_W) return;
+        // shadow on ground when falling
+        if (h.falling) {
+          ctx.fillStyle = "rgba(0,0,0,0.25)";
+          ctx.fillRect(x, 12 * TILE - 4, h.w, 3);
+        }
+        ctx.fillStyle = "#bfeaff";
+        ctx.beginPath();
+        ctx.moveTo(x, h.baseY);
+        ctx.lineTo(x + h.w, h.baseY);
+        ctx.lineTo(x + h.w / 2, h.baseY + h.h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#7fc8ec";
+        ctx.fillRect(x + 2, h.baseY + 2, h.w - 4, 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + h.w / 2 - 1, h.baseY + 2, 2, h.h - 6);
       }
     }
 
@@ -1309,7 +1411,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "sky",
       title: "SKY KINGDOM",
-      sub: "Flying foes · floating cloud bricks",
+      sub: "Swirling tornadoes · cloud bricks",
       accent: "#ff7ab0",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#9be7ff,#e6f6ff)" }}>
@@ -1327,7 +1429,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "desert",
       title: "SUNBAKED DUNES",
-      sub: "Cactus spike pits · hoppy critters",
+      sub: "Deadly quicksand pools",
       accent: "#e8b86a",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#f4c98a,#f7e6b8)" }}>
@@ -1344,7 +1446,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "ice",
       title: "GLACIER PEAKS",
-      sub: "Springy jumpers · falling icicles",
+      sub: "Falling icicles from above",
       accent: "#a8e0ff",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#a8d8f0,#dcf0fa)" }}>
