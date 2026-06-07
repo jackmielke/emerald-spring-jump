@@ -21,7 +21,10 @@ type Enemy = {
 };
 type Hazard =
   | { kind: "spike"; x: number; y: number; w: number; h: number }
-  | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number };
+  | { kind: "fireball"; x: number; baseY: number; w: number; h: number; phase: number; amp: number }
+  | { kind: "tornado"; baseX: number; y: number; w: number; h: number; phase: number; amp: number }
+  | { kind: "quicksand"; x: number; y: number; w: number; h: number; phase: number }
+  | { kind: "icicle"; x: number; baseY: number; w: number; h: number; falling: boolean; vy: number; triggerX: number };
 
 const TILE = 32;
 const GRAVITY = 0.6;
