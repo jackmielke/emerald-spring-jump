@@ -1245,6 +1245,61 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
         </div>
       ),
     },
+    {
+      id: "sky",
+      title: "SKY KINGDOM",
+      sub: "Cloud castles · pastel heights",
+      accent: "#ff7ab0",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#9be7ff,#e6f6ff)" }}>
+          <div className="absolute top-3 left-4 w-10 h-3 rounded-full bg-white/90" />
+          <div className="absolute top-6 right-6 w-14 h-4 rounded-full bg-white/80" />
+          <div className="absolute top-12 left-12 w-8 h-3 rounded-full bg-white/70" />
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#bcd9ec" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1 bg-white" />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "desert",
+      title: "SUNBAKED DUNES",
+      sub: "Hot sands · cactus country",
+      accent: "#e8b86a",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#f4c98a,#f7e6b8)" }}>
+          <div className="absolute right-5 top-3 w-6 h-6 rounded-full" style={{ background: "#ffd060", boxShadow: "0 0 18px #ffaa50" }} />
+          <svg className="absolute bottom-10 left-0 right-0" width="100%" height="24" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M0,24 Q25,8 50,18 T100,12 L100,24 Z" fill="#c89060"/></svg>
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#8a5a28" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#e8b86a" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a]" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "ice",
+      title: "GLACIER PEAKS",
+      sub: "Frozen cliffs · sparkling snow",
+      accent: "#a8e0ff",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#a8d8f0,#dcf0fa)" }}>
+          <svg className="absolute bottom-10 left-0 right-0" width="100%" height="40" viewBox="0 0 100 40" preserveAspectRatio="none">
+            <polygon points="0,40 20,10 35,28 55,5 75,22 100,8 100,40" fill="#6a9ac0" />
+            <polygon points="20,10 25,18 30,12" fill="#ffffff" />
+            <polygon points="55,5 60,14 65,8" fill="#ffffff" />
+          </svg>
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#6a9ac0" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1 bg-white" />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
+          </div>
+        </div>
+      ),
+    },
   ];
   return (
     <div className="w-full max-w-4xl mx-auto bg-[#0a2e21]/80 border-4 border-[#54d38a] p-6 md:p-8 shadow-[8px_8px_0_0_#064e3b]">
