@@ -326,6 +326,39 @@ function buildLevel(worldId: WorldId) {
           phase: (col * 0.7 + row) % (Math.PI * 2),
           amp: TILE * 3 + (col % 3) * TILE,
         });
+      } else if (ch === "T") {
+        // sky tornado: tall swirling column that sways across a wide range
+        hazards.push({
+          kind: "tornado",
+          baseX: x,
+          y: y - TILE * 3,
+          w: 22,
+          h: TILE * 6,
+          phase: (col * 0.3) % (Math.PI * 2),
+          amp: TILE * 2.5,
+        });
+      } else if (ch === "~") {
+        // desert quicksand: ground-level deadly pit patch
+        hazards.push({
+          kind: "quicksand",
+          x,
+          y: y + TILE - 12,
+          w: TILE,
+          h: 12,
+          phase: (col * 0.4) % (Math.PI * 2),
+        });
+      } else if (ch === "I") {
+        // ice icicle: hangs from ceiling, falls when player nears
+        hazards.push({
+          kind: "icicle",
+          x: x + 4,
+          baseY: y,
+          w: TILE - 8,
+          h: TILE,
+          falling: false,
+          vy: 0,
+          triggerX: x + TILE / 2,
+        });
       } else if (ch === "P") player = { x, y };
       else if (ch === "F") flag = { x: x + TILE / 2, y };
     }
