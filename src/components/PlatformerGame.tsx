@@ -199,49 +199,36 @@ const LAVA_LEVEL = LEVEL.map((row, r) => {
   return chars.join("");
 });
 
-// Sky Kingdom: swap most ground walkers for flying enemies and sprinkle
-// extra mid-air brick "cloud" platforms.
+// Sky Kingdom: tall tornado columns sway across the sky between platforms.
 const SKY_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
-  if (r === 9) {
-    for (let i = 0; i < chars.length; i++) {
-      if (chars[i] === "E") chars[i] = "Y";
-    }
-  }
   if (r === 5) {
     const cloudCols = [20, 21, 22, 76, 77, 134, 135, 136, 178, 179, 215, 216, 217, 260, 261];
     for (const c of cloudCols) if (chars[c] === ".") chars[c] = "B";
   }
+  if (r === 9) {
+    const tornadoCols = [42, 78, 124, 158, 192, 224, 256];
+    for (const c of tornadoCols) if (chars[c] === ".") chars[c] = "T";
+  }
   return chars.join("");
 });
 
-// Sunbaked Dunes: line every ground gap with spikes (cactus pits) and add
-// extra jumping enemies on the surface.
+// Sunbaked Dunes: ground-level quicksand pools you can't stand on.
 const DESERT_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
   if (r === 9) {
-    // spikes on the lip of every pit
-    const lipCols = [38, 41, 108, 111, 163, 166, 199, 203, 237, 240];
-    for (const c of lipCols) if (chars[c] === ".") chars[c] = "S";
-    // turn some walkers into jumpers
-    const jumpyCols = [16, 45, 64, 86, 120, 152, 184, 206, 250, 262];
-    for (const c of jumpyCols) if (chars[c] === "E") chars[c] = "J";
+    const qsCols = [20, 50, 80, 100, 130, 156, 180, 215, 246, 264];
+    for (const c of qsCols) if (chars[c] === ".") chars[c] = "~";
   }
   return chars.join("");
 });
 
-// Glacier Peaks: lots of jumpers (slippery springs) plus a few falling
-// "icicles" rendered with the fireball spawner.
+// Glacier Peaks: icicles dangle from above and drop when you walk under them.
 const ICE_LEVEL = LEVEL.map((row, r) => {
   const chars = row.split("");
-  if (r === 9) {
-    for (let i = 0; i < chars.length; i++) {
-      if (chars[i] === "E") chars[i] = "J";
-    }
-  }
-  if (r === 3) {
-    const iciCols = [30, 60, 100, 130, 175, 210, 245, 270];
-    for (const c of iciCols) if (chars[c] === ".") chars[c] = "^";
+  if (r === 0) {
+    const iciCols = [18, 32, 56, 78, 102, 126, 148, 172, 198, 222, 244, 268];
+    for (const c of iciCols) if (chars[c] === ".") chars[c] = "I";
   }
   return chars.join("");
 });
