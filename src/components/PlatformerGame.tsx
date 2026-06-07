@@ -1269,7 +1269,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "aurora",
       title: "AURORA CAVERN",
-      sub: "Pixel northern lights · crystal cliffs",
+      sub: "Swarming bats · crystal cliffs",
       accent: "#7dd3fc",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#1e1b4b,#4338ca)" }}>
@@ -1309,7 +1309,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "sky",
       title: "SKY KINGDOM",
-      sub: "Cloud castles · pastel heights",
+      sub: "Flying foes · floating cloud bricks",
       accent: "#ff7ab0",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#9be7ff,#e6f6ff)" }}>
@@ -1327,7 +1327,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "desert",
       title: "SUNBAKED DUNES",
-      sub: "Hot sands · cactus country",
+      sub: "Cactus spike pits · hoppy critters",
       accent: "#e8b86a",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#f4c98a,#f7e6b8)" }}>
@@ -1344,7 +1344,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "ice",
       title: "GLACIER PEAKS",
-      sub: "Frozen cliffs · sparkling snow",
+      sub: "Springy jumpers · falling icicles",
       accent: "#a8e0ff",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#a8d8f0,#dcf0fa)" }}>
