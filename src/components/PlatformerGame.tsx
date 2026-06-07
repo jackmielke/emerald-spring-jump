@@ -533,8 +533,8 @@ export default function PlatformerGame() {
         if (!bossTriggered && p.x + p.w > bossArenaMinX) {
           bossTriggered = true;
           checkpoint.active = true;
-          checkpoint.x = bossArenaMinX - TILE * 4;
-          checkpoint.y = level.player.y;
+          checkpoint.x = boss.x;
+          checkpoint.y = boss.y + boss.h - p.h;
         }
         if (bossTriggered) {
           const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
