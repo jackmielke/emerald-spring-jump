@@ -722,17 +722,40 @@ export default function PlatformerGame() {
         setStatus("won");
       }
 
-      // hazards (spikes + fireballs)
+      // hazards
+      let killed = false;
       for (const h of level.hazards) {
         let rect: Rect;
         if (h.kind === "spike") {
           rect = { x: h.x, y: h.y, w: h.w, h: h.h };
-        } else {
+        } else if (h.kind === "fireball") {
           const y = h.baseY + Math.sin(t * 0.05 + h.phase) * h.amp;
           rect = { x: h.x, y, w: h.w, h: h.h };
+        } else if (h.kind === "tornado") {
+          const x = h.baseX + Math.sin(t * 0.03 + h.phase) * h.amp;
+          rect = { x, y: h.y, w: h.w, h: h.h };
+        } else if (h.kind === "quicksand") {
+          rect = { x: h.x, y: h.y, w: h.w, h: h.h };
+        } else {
+          // icicle: trigger fall when player approaches; advance gravity
+          if (!h.falling && Math.abs(p.x - h.triggerX) < TILE * 3) {
+            h.falling = true;
+          }
+          if (h.falling) {
+            h.vy += GRAVITY * 0.9;
+            h.baseY += h.vy;
+            if (h.baseY > level.worldH) {
+              // reset above original spawn to fall again
+              h.baseY = -TILE;
+              h.vy = 0;
+              h.falling = false;
+            }
+          }
+          rect = { x: h.x, y: h.baseY, w: h.w, h: h.h };
         }
-        if (aabb(p, rect)) { loseLife(); break; }
+        if (aabb(p, rect)) { loseLife(); killed = true; break; }
       }
+      if (killed) { /* loseLife handled */ }
 
       // camera
       cameraX = Math.max(0, Math.min(level.worldW - VIEW_W, p.x - VIEW_W / 2 + p.w / 2));
