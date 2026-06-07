@@ -49,7 +49,7 @@ type Theme = {
   lava?: boolean;
 };
 
-export type WorldId = "meadow" | "aurora" | "lava";
+export type WorldId = "meadow" | "aurora" | "lava" | "sky" | "desert" | "ice";
 
 const THEMES: Record<WorldId, Theme> = {
   meadow: {
@@ -94,6 +94,45 @@ const THEMES: Record<WorldId, Theme> = {
     enemy: "#2a0a05", enemyDark: "#100404", enemyFoot: "#ffaa3a",
     flag: "#ffe066", pole: "#cfcfcf",
     lava: true,
+  },
+  sky: {
+    id: "sky", name: "Sky Kingdom",
+    sky1: "#9be7ff", sky2: "#e6f6ff", cloud: "#ffffff",
+    mtnFar: "#c6e8ff", mtnNear: "#9ccff0",
+    groundTop: "#ffffff", groundDark: "#bcd9ec",
+    groundDirt: "#dcecfa", groundDirtDark: "#9bb9d0",
+    brick: "#7ec6f0", brickDark: "#3a78a8",
+    block: "#ffe066", blockDark: "#a07820",
+    coin: "#fff0a0", coinDark: "#c99a1c",
+    player: "#ff7ab0", playerDark: "#a02060", playerSkin: "#ffd9c2",
+    enemy: "#6a4aa8", enemyDark: "#2a1860", enemyFoot: "#fff0a0",
+    flag: "#ff5fa8", pole: "#ffffff",
+  },
+  desert: {
+    id: "desert", name: "Sunbaked Dunes",
+    sky1: "#f4c98a", sky2: "#f7e6b8", cloud: "#fff4d8",
+    mtnFar: "#c89060", mtnNear: "#9a6038",
+    groundTop: "#e8b86a", groundDark: "#8a5a28",
+    groundDirt: "#c08850", groundDirtDark: "#6a4020",
+    brick: "#b8784a", brickDark: "#6a3a1a",
+    block: "#ffd060", blockDark: "#a06820",
+    coin: "#ffe066", coinDark: "#a07020",
+    player: "#3a7ac8", playerDark: "#1a3a78", playerSkin: "#f4d2a8",
+    enemy: "#5c3a22", enemyDark: "#2e1d10", enemyFoot: "#ffd060",
+    flag: "#e84a30", pole: "#f0e0c0",
+  },
+  ice: {
+    id: "ice", name: "Glacier Peaks",
+    sky1: "#a8d8f0", sky2: "#dcf0fa", cloud: "#ffffff",
+    mtnFar: "#6a9ac0", mtnNear: "#3a6a90",
+    groundTop: "#e8f6ff", groundDark: "#6a9ac0",
+    groundDirt: "#a8c8e0", groundDirtDark: "#5a7a98",
+    brick: "#6ab0d8", brickDark: "#2a5a80",
+    block: "#a8e0ff", blockDark: "#4080a8",
+    coin: "#bff0ff", coinDark: "#3a90b8",
+    player: "#c83a3a", playerDark: "#701818", playerSkin: "#f4d2a8",
+    enemy: "#1a3a5a", enemyDark: "#08182a", enemyFoot: "#a8e0ff",
+    flag: "#3a90ff", pole: "#ffffff",
   },
 };
 
@@ -161,6 +200,9 @@ const LEVELS: Record<WorldId, string[]> = {
   meadow: LEVEL,
   aurora: LEVEL,
   lava: LAVA_LEVEL,
+  sky: LEVEL,
+  desert: LEVEL,
+  ice: LEVEL,
 };
 
 function buildLevel(worldId: WorldId) {
@@ -1130,15 +1172,18 @@ export default function PlatformerGame() {
 
 function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
   const [topByWorld, setTopByWorld] = useState<Record<WorldId, Score[]>>({
-    meadow: [], aurora: [], lava: [],
+    meadow: [], aurora: [], lava: [], sky: [], desert: [], ice: [],
   });
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const ids: WorldId[] = ["meadow", "aurora", "lava"];
+      const ids: WorldId[] = ["meadow", "aurora", "lava", "sky", "desert", "ice"];
       const results = await Promise.all(ids.map((id) => getTopScores(id, 3).catch(() => [])));
       if (cancelled) return;
-      setTopByWorld({ meadow: results[0], aurora: results[1], lava: results[2] });
+      setTopByWorld({
+        meadow: results[0], aurora: results[1], lava: results[2],
+        sky: results[3], desert: results[4], ice: results[5],
+      });
     })();
     return () => { cancelled = true; };
   }, []);
@@ -1194,6 +1239,61 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
           <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#1a0604" }} />
           <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#4a1a0a" }} />
           <svg className="absolute bottom-10 left-8" width="40" height="10" viewBox="0 0 40 10"><polygon points="0,10 4,0 8,10 12,10 16,0 20,10 24,10 28,0 32,10" fill="#cfd4dc"/></svg>
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "sky",
+      title: "SKY KINGDOM",
+      sub: "Cloud castles · pastel heights",
+      accent: "#ff7ab0",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#9be7ff,#e6f6ff)" }}>
+          <div className="absolute top-3 left-4 w-10 h-3 rounded-full bg-white/90" />
+          <div className="absolute top-6 right-6 w-14 h-4 rounded-full bg-white/80" />
+          <div className="absolute top-12 left-12 w-8 h-3 rounded-full bg-white/70" />
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#bcd9ec" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1 bg-white" />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "desert",
+      title: "SUNBAKED DUNES",
+      sub: "Hot sands · cactus country",
+      accent: "#e8b86a",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#f4c98a,#f7e6b8)" }}>
+          <div className="absolute right-5 top-3 w-6 h-6 rounded-full" style={{ background: "#ffd060", boxShadow: "0 0 18px #ffaa50" }} />
+          <svg className="absolute bottom-10 left-0 right-0" width="100%" height="24" viewBox="0 0 100 24" preserveAspectRatio="none"><path d="M0,24 Q25,8 50,18 T100,12 L100,24 Z" fill="#c89060"/></svg>
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#8a5a28" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1" style={{ background: "#e8b86a" }} />
+          <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
+            <div className="w-2 h-2 bg-[#54d38a]" />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "ice",
+      title: "GLACIER PEAKS",
+      sub: "Frozen cliffs · sparkling snow",
+      accent: "#a8e0ff",
+      preview: (
+        <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#a8d8f0,#dcf0fa)" }}>
+          <svg className="absolute bottom-10 left-0 right-0" width="100%" height="40" viewBox="0 0 100 40" preserveAspectRatio="none">
+            <polygon points="0,40 20,10 35,28 55,5 75,22 100,8 100,40" fill="#6a9ac0" />
+            <polygon points="20,10 25,18 30,12" fill="#ffffff" />
+            <polygon points="55,5 60,14 65,8" fill="#ffffff" />
+          </svg>
+          <div className="absolute bottom-0 left-0 right-0 h-10" style={{ background: "#6a9ac0" }} />
+          <div className="absolute bottom-10 left-0 right-0 h-1 bg-white" />
           <div className="absolute bottom-0 left-0 right-0 h-8 bg-[#0a2e21]/40 backdrop-blur-sm border-t border-white/10 flex items-center px-2">
             <div className="w-2 h-2 bg-[#54d38a] animate-pulse" />
           </div>

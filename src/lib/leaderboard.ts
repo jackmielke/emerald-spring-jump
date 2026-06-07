@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export type WorldKey = "meadow" | "aurora" | "lava";
+export type WorldKey = "meadow" | "aurora" | "lava" | "sky" | "desert" | "ice";
 
 export type Score = {
   id: string;
