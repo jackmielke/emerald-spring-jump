@@ -207,7 +207,8 @@ const SKY_LEVEL = LEVEL.map((row, r) => {
     for (const c of cloudCols) if (chars[c] === ".") chars[c] = "B";
   }
   if (r === 9) {
-    const tornadoCols = [42, 78, 124, 158, 192, 224, 256];
+    // Fewer, more widely spaced tornadoes so there's always a clear run between sways.
+    const tornadoCols = [60, 105, 150, 200, 250];
     for (const c of tornadoCols) if (chars[c] === ".") chars[c] = "T";
   }
   return chars.join("");
@@ -314,15 +315,16 @@ function buildLevel(worldId: WorldId) {
           amp: TILE * 3 + (col % 3) * TILE,
         });
       } else if (ch === "T") {
-        // sky tornado: tall swirling column that sways across a wide range
+        // sky tornado: medium swirling column with a narrow hit core and modest sway
+        // so the player can time runs between them.
         hazards.push({
           kind: "tornado",
           baseX: x,
-          y: y - TILE * 3,
-          w: 22,
-          h: TILE * 6,
-          phase: (col * 0.3) % (Math.PI * 2),
-          amp: TILE * 2.5,
+          y: y - TILE * 2,
+          w: 14,
+          h: TILE * 4,
+          phase: (col * 0.6) % (Math.PI * 2),
+          amp: TILE * 1.1,
         });
       } else if (ch === "~") {
         // desert quicksand: ground-level deadly pit patch
