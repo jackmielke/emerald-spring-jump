@@ -1411,7 +1411,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "sky",
       title: "SKY KINGDOM",
-      sub: "Flying foes · floating cloud bricks",
+      sub: "Swirling tornadoes · cloud bricks",
       accent: "#ff7ab0",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#9be7ff,#e6f6ff)" }}>
@@ -1429,7 +1429,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "desert",
       title: "SUNBAKED DUNES",
-      sub: "Cactus spike pits · hoppy critters",
+      sub: "Deadly quicksand pools",
       accent: "#e8b86a",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#f4c98a,#f7e6b8)" }}>
@@ -1446,7 +1446,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "ice",
       title: "GLACIER PEAKS",
-      sub: "Springy jumpers · falling icicles",
+      sub: "Falling icicles from above",
       accent: "#a8e0ff",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#a8d8f0,#dcf0fa)" }}>
