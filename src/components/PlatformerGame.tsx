@@ -49,7 +49,7 @@ type Theme = {
   lava?: boolean;
 };
 
-export type WorldId = "meadow" | "aurora" | "lava";
+export type WorldId = "meadow" | "aurora" | "lava" | "sky" | "desert" | "ice";
 
 const THEMES: Record<WorldId, Theme> = {
   meadow: {
@@ -94,6 +94,45 @@ const THEMES: Record<WorldId, Theme> = {
     enemy: "#2a0a05", enemyDark: "#100404", enemyFoot: "#ffaa3a",
     flag: "#ffe066", pole: "#cfcfcf",
     lava: true,
+  },
+  sky: {
+    id: "sky", name: "Sky Kingdom",
+    sky1: "#9be7ff", sky2: "#e6f6ff", cloud: "#ffffff",
+    mtnFar: "#c6e8ff", mtnNear: "#9ccff0",
+    groundTop: "#ffffff", groundDark: "#bcd9ec",
+    groundDirt: "#dcecfa", groundDirtDark: "#9bb9d0",
+    brick: "#7ec6f0", brickDark: "#3a78a8",
+    block: "#ffe066", blockDark: "#a07820",
+    coin: "#fff0a0", coinDark: "#c99a1c",
+    player: "#ff7ab0", playerDark: "#a02060", playerSkin: "#ffd9c2",
+    enemy: "#6a4aa8", enemyDark: "#2a1860", enemyFoot: "#fff0a0",
+    flag: "#ff5fa8", pole: "#ffffff",
+  },
+  desert: {
+    id: "desert", name: "Sunbaked Dunes",
+    sky1: "#f4c98a", sky2: "#f7e6b8", cloud: "#fff4d8",
+    mtnFar: "#c89060", mtnNear: "#9a6038",
+    groundTop: "#e8b86a", groundDark: "#8a5a28",
+    groundDirt: "#c08850", groundDirtDark: "#6a4020",
+    brick: "#b8784a", brickDark: "#6a3a1a",
+    block: "#ffd060", blockDark: "#a06820",
+    coin: "#ffe066", coinDark: "#a07020",
+    player: "#3a7ac8", playerDark: "#1a3a78", playerSkin: "#f4d2a8",
+    enemy: "#5c3a22", enemyDark: "#2e1d10", enemyFoot: "#ffd060",
+    flag: "#e84a30", pole: "#f0e0c0",
+  },
+  ice: {
+    id: "ice", name: "Glacier Peaks",
+    sky1: "#a8d8f0", sky2: "#dcf0fa", cloud: "#ffffff",
+    mtnFar: "#6a9ac0", mtnNear: "#3a6a90",
+    groundTop: "#e8f6ff", groundDark: "#6a9ac0",
+    groundDirt: "#a8c8e0", groundDirtDark: "#5a7a98",
+    brick: "#6ab0d8", brickDark: "#2a5a80",
+    block: "#a8e0ff", blockDark: "#4080a8",
+    coin: "#bff0ff", coinDark: "#3a90b8",
+    player: "#c83a3a", playerDark: "#701818", playerSkin: "#f4d2a8",
+    enemy: "#1a3a5a", enemyDark: "#08182a", enemyFoot: "#a8e0ff",
+    flag: "#3a90ff", pole: "#ffffff",
   },
 };
 
@@ -161,6 +200,9 @@ const LEVELS: Record<WorldId, string[]> = {
   meadow: LEVEL,
   aurora: LEVEL,
   lava: LAVA_LEVEL,
+  sky: LEVEL,
+  desert: LEVEL,
+  ice: LEVEL,
 };
 
 function buildLevel(worldId: WorldId) {
