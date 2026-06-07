@@ -196,13 +196,74 @@ const LAVA_LEVEL = LEVEL.map((row, r) => {
   return chars.join("");
 });
 
+// Sky Kingdom: swap most ground walkers for flying enemies and sprinkle
+// extra mid-air brick "cloud" platforms.
+const SKY_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] === "E") chars[i] = "Y";
+    }
+  }
+  if (r === 5) {
+    const cloudCols = [20, 21, 22, 76, 77, 134, 135, 136, 178, 179, 215, 216, 217, 260, 261];
+    for (const c of cloudCols) if (chars[c] === ".") chars[c] = "B";
+  }
+  return chars.join("");
+});
+
+// Sunbaked Dunes: line every ground gap with spikes (cactus pits) and add
+// extra jumping enemies on the surface.
+const DESERT_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    // spikes on the lip of every pit
+    const lipCols = [38, 41, 108, 111, 163, 166, 199, 203, 237, 240];
+    for (const c of lipCols) if (chars[c] === ".") chars[c] = "S";
+    // turn some walkers into jumpers
+    const jumpyCols = [16, 45, 64, 86, 120, 152, 184, 206, 250, 262];
+    for (const c of jumpyCols) if (chars[c] === "E") chars[c] = "J";
+  }
+  return chars.join("");
+});
+
+// Glacier Peaks: lots of jumpers (slippery springs) plus a few falling
+// "icicles" rendered with the fireball spawner.
+const ICE_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] === "E") chars[i] = "J";
+    }
+  }
+  if (r === 3) {
+    const iciCols = [30, 60, 100, 130, 175, 210, 245, 270];
+    for (const c of iciCols) if (chars[c] === ".") chars[c] = "^";
+  }
+  return chars.join("");
+});
+
+// Aurora Cavern: swarming bats — extra flyers in the upper cave rows.
+const AURORA_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 4) {
+    const batCols = [20, 70, 100, 130, 175, 215, 250];
+    for (const c of batCols) if (chars[c] === ".") chars[c] = "Y";
+  }
+  if (r === 9) {
+    const jumpyCols = [45, 120, 184, 250];
+    for (const c of jumpyCols) if (chars[c] === "E") chars[c] = "J";
+  }
+  return chars.join("");
+});
+
 const LEVELS: Record<WorldId, string[]> = {
   meadow: LEVEL,
-  aurora: LEVEL,
+  aurora: AURORA_LEVEL,
   lava: LAVA_LEVEL,
-  sky: LEVEL,
-  desert: LEVEL,
-  ice: LEVEL,
+  sky: SKY_LEVEL,
+  desert: DESERT_LEVEL,
+  ice: ICE_LEVEL,
 };
 
 function buildLevel(worldId: WorldId) {
@@ -1208,7 +1269,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "aurora",
       title: "AURORA CAVERN",
-      sub: "Pixel northern lights · crystal cliffs",
+      sub: "Swarming bats · crystal cliffs",
       accent: "#7dd3fc",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#1e1b4b,#4338ca)" }}>
@@ -1248,7 +1309,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "sky",
       title: "SKY KINGDOM",
-      sub: "Cloud castles · pastel heights",
+      sub: "Flying foes · floating cloud bricks",
       accent: "#ff7ab0",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#9be7ff,#e6f6ff)" }}>
@@ -1266,7 +1327,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "desert",
       title: "SUNBAKED DUNES",
-      sub: "Hot sands · cactus country",
+      sub: "Cactus spike pits · hoppy critters",
       accent: "#e8b86a",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#f4c98a,#f7e6b8)" }}>
@@ -1283,7 +1344,7 @@ function WorldSelect({ onPick }: { onPick: (w: WorldId) => void }) {
     {
       id: "ice",
       title: "GLACIER PEAKS",
-      sub: "Frozen cliffs · sparkling snow",
+      sub: "Springy jumpers · falling icicles",
       accent: "#a8e0ff",
       preview: (
         <div className="relative w-full h-32 overflow-hidden" style={{ background: "linear-gradient(#a8d8f0,#dcf0fa)" }}>
