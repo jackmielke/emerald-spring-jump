@@ -243,9 +243,23 @@ const ICE_LEVEL = LEVEL.map((row, r) => {
   return chars.join("");
 });
 
+// Aurora Cavern: swarming bats — extra flyers in the upper cave rows.
+const AURORA_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 4) {
+    const batCols = [20, 70, 100, 130, 175, 215, 250];
+    for (const c of batCols) if (chars[c] === ".") chars[c] = "Y";
+  }
+  if (r === 9) {
+    const jumpyCols = [45, 120, 184, 250];
+    for (const c of jumpyCols) if (chars[c] === "E") chars[c] = "J";
+  }
+  return chars.join("");
+});
+
 const LEVELS: Record<WorldId, string[]> = {
   meadow: LEVEL,
-  aurora: LEVEL,
+  aurora: AURORA_LEVEL,
   lava: LAVA_LEVEL,
   sky: SKY_LEVEL,
   desert: DESERT_LEVEL,
