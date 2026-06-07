@@ -196,13 +196,60 @@ const LAVA_LEVEL = LEVEL.map((row, r) => {
   return chars.join("");
 });
 
+// Sky Kingdom: swap most ground walkers for flying enemies and sprinkle
+// extra mid-air brick "cloud" platforms.
+const SKY_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] === "E") chars[i] = "Y";
+    }
+  }
+  if (r === 5) {
+    const cloudCols = [20, 21, 22, 76, 77, 134, 135, 136, 178, 179, 215, 216, 217, 260, 261];
+    for (const c of cloudCols) if (chars[c] === ".") chars[c] = "B";
+  }
+  return chars.join("");
+});
+
+// Sunbaked Dunes: line every ground gap with spikes (cactus pits) and add
+// extra jumping enemies on the surface.
+const DESERT_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    // spikes on the lip of every pit
+    const lipCols = [38, 41, 108, 111, 163, 166, 199, 203, 237, 240];
+    for (const c of lipCols) if (chars[c] === ".") chars[c] = "S";
+    // turn some walkers into jumpers
+    const jumpyCols = [16, 45, 64, 86, 120, 152, 184, 206, 250, 262];
+    for (const c of jumpyCols) if (chars[c] === "E") chars[c] = "J";
+  }
+  return chars.join("");
+});
+
+// Glacier Peaks: lots of jumpers (slippery springs) plus a few falling
+// "icicles" rendered with the fireball spawner.
+const ICE_LEVEL = LEVEL.map((row, r) => {
+  const chars = row.split("");
+  if (r === 9) {
+    for (let i = 0; i < chars.length; i++) {
+      if (chars[i] === "E") chars[i] = "J";
+    }
+  }
+  if (r === 3) {
+    const iciCols = [30, 60, 100, 130, 175, 210, 245, 270];
+    for (const c of iciCols) if (chars[c] === ".") chars[c] = "^";
+  }
+  return chars.join("");
+});
+
 const LEVELS: Record<WorldId, string[]> = {
   meadow: LEVEL,
   aurora: LEVEL,
   lava: LAVA_LEVEL,
-  sky: LEVEL,
-  desert: LEVEL,
-  ice: LEVEL,
+  sky: SKY_LEVEL,
+  desert: DESERT_LEVEL,
+  ice: ICE_LEVEL,
 };
 
 function buildLevel(worldId: WorldId) {
