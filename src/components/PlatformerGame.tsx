@@ -661,8 +661,9 @@ export default function PlatformerGame() {
         if (!bossTriggered && p.x + p.w > bossArenaMinX) {
           bossTriggered = true;
           checkpoint.active = true;
-          checkpoint.x = boss.x;
-          checkpoint.y = boss.y + boss.h - p.h;
+          // Safe respawn just inside the arena entrance, standing on the ground row.
+          checkpoint.x = bossArenaMinX + TILE;
+          checkpoint.y = 10 * TILE - p.h;
         }
         if (bossTriggered) {
           const phase2 = boss.hp <= Math.ceil(BOSS_MAX_HP / 2);
