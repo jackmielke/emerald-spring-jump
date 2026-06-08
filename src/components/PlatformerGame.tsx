@@ -849,9 +849,9 @@ export default function PlatformerGame() {
       for (let i = 0; i < 6; i++) {
         const x = mx + i * 220;
         ctx.beginPath();
-        ctx.moveTo(x, VIEW_H - 96);
-        ctx.lineTo(x + 110, VIEW_H - 200);
-        ctx.lineTo(x + 220, VIEW_H - 96);
+        ctx.moveTo(x, VIEW_H - 64);
+        ctx.lineTo(x + 110, VIEW_H - 168);
+        ctx.lineTo(x + 220, VIEW_H - 64);
         ctx.closePath(); ctx.fill();
       }
       const m2 = -((cameraX * 0.6) % 200);
@@ -859,9 +859,9 @@ export default function PlatformerGame() {
       for (let i = 0; i < 8; i++) {
         const x = m2 + i * 160;
         ctx.beginPath();
-        ctx.moveTo(x, VIEW_H - 96);
-        ctx.lineTo(x + 80, VIEW_H - 160);
-        ctx.lineTo(x + 160, VIEW_H - 96);
+        ctx.moveTo(x, VIEW_H - 64);
+        ctx.lineTo(x + 80, VIEW_H - 128);
+        ctx.lineTo(x + 160, VIEW_H - 64);
         ctx.closePath(); ctx.fill();
       }
     }
