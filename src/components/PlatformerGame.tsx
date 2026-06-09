@@ -315,16 +315,15 @@ function buildLevel(worldId: WorldId) {
           amp: TILE * 3 + (col % 3) * TILE,
         });
       } else if (ch === "T") {
-        // sky tornado: medium swirling column with a narrow hit core and modest sway
-        // so the player can time runs between them.
+        const isThird = col === 150;
         hazards.push({
           kind: "tornado",
           baseX: x,
-          y: y - TILE * 2,
-          w: 14,
-          h: TILE * 4,
+          y: isThird ? 10 * TILE - 24 : y - TILE * 2,
+          w: isThird ? 18 : 14,
+          h: isThird ? 24 : TILE * 4,
           phase: (col * 0.6) % (Math.PI * 2),
-          amp: TILE * 1.1,
+          amp: isThird ? TILE * 0.3 : TILE * 1.1,
         });
       } else if (ch === "~") {
         // desert quicksand: ground-level deadly pit patch
