@@ -1331,6 +1331,7 @@ export default function PlatformerGame() {
       </div>
       <div className="flex gap-2 w-full max-w-[640px] md:hidden select-none touch-none">
         <button id="btn-left" className="flex-[1.5] h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">◀</button>
+        <button id="btn-down" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-lg active:scale-95">DUCK</button>
         <button id="btn-jump" className="flex-1 h-16 rounded-md bg-[color:var(--coral-pop)] text-foreground font-mono text-lg active:scale-95">JUMP</button>
         <button id="btn-right" className="flex-[1.5] h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">▶</button>
       </div>
