@@ -1182,6 +1182,19 @@ export default function PlatformerGame() {
       const x = Math.floor(p.x - cameraX);
       const y = Math.floor(p.y);
       const f = p.facing;
+      if (p.h <= 20) {
+        // crouched sprite (~16px tall)
+        px(x + 4, y, 16, 3, C.player);          // hat brim
+        px(x + 2, y + 3, 20, 2, C.player);
+        px(x + 4, y + 5, 16, 4, C.playerSkin);  // squashed face
+        px(x + (f > 0 ? 14 : 7), y + 6, 3, 2, "#1a1a1a"); // eye
+        px(x + 6, y + 8, 12, 1, C.enemyDark);   // mustache
+        px(x + 3, y + 9, 18, 5, C.player);      // body
+        px(x + 5, y + 10, 14, 4, "#2D5B9E");    // overalls
+        px(x + 4, y + 14, 7, 2, C.playerDark);  // feet
+        px(x + 14, y + 14, 7, 2, C.playerDark);
+        return;
+      }
       // hat
       px(x + 4, y, 16, 4, C.player);
       px(x + 2, y + 4, 20, 3, C.player);
