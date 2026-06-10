@@ -439,7 +439,7 @@ export default function PlatformerGame() {
       const tgt = e.target as HTMLElement | null;
       if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA")) return;
       const k = e.key.toLowerCase();
-      if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w"].includes(k)) {
+      if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "a", "d", "w", "s"].includes(k)) {
         e.preventDefault();
         keys[k] = down;
       }
@@ -471,6 +471,7 @@ export default function PlatformerGame() {
     bindTouch("btn-left", "arrowleft");
     bindTouch("btn-right", "arrowright");
     bindTouch("btn-jump", "arrowup");
+    bindTouch("btn-down", "arrowdown");
 
     // initialize run timer for first life of this world
     startTimeRef.current = performance.now();
@@ -551,13 +552,32 @@ export default function PlatformerGame() {
       const left = keys["arrowleft"] || keys["a"];
       const right = keys["arrowright"] || keys["d"];
       const jump = keys["arrowup"] || keys["w"] || keys[" "];
+      const down = keys["arrowdown"] || keys["s"];
 
-      if (left) { p.vx -= MOVE; p.facing = -1; }
-      if (right) { p.vx += MOVE; p.facing = 1; }
+      // crouch: shrink hitbox so player can duck under flyers/jumpers
+      const STAND_H = 28;
+      const CROUCH_H = 16;
+      const wantCrouch = down && p.onGround;
+      if (wantCrouch && p.h === STAND_H) {
+        p.y += STAND_H - CROUCH_H;
+        p.h = CROUCH_H;
+      } else if (!wantCrouch && p.h === CROUCH_H) {
+        const newY = p.y - (STAND_H - CROUCH_H);
+        const test = { x: p.x, y: newY, w: p.w, h: STAND_H };
+        let blocked = false;
+        for (const pl of level.platforms) { if (aabb(test, pl)) { blocked = true; break; } }
+        if (!blocked) { p.y = newY; p.h = STAND_H; }
+      }
+      const crouching = p.h === CROUCH_H;
+      const moveAccel = crouching ? MOVE * 0.35 : MOVE;
+
+      if (left) { p.vx -= moveAccel; p.facing = -1; }
+      if (right) { p.vx += moveAccel; p.facing = 1; }
       if (!left && !right) p.vx *= FRICTION;
-      p.vx = Math.max(-MAX_VX, Math.min(MAX_VX, p.vx));
+      const maxVx = crouching ? MAX_VX * 0.5 : MAX_VX;
+      p.vx = Math.max(-maxVx, Math.min(maxVx, p.vx));
 
-      if (jump && p.onGround) { p.vy = -JUMP; p.onGround = false; }
+      if (jump && p.onGround && !crouching) { p.vy = -JUMP; p.onGround = false; }
       p.vy += GRAVITY;
       if (p.vy > 16) p.vy = 16;
 
@@ -1162,6 +1182,19 @@ export default function PlatformerGame() {
       const x = Math.floor(p.x - cameraX);
       const y = Math.floor(p.y);
       const f = p.facing;
+      if (p.h <= 20) {
+        // crouched sprite (~16px tall)
+        px(x + 4, y, 16, 3, C.player);          // hat brim
+        px(x + 2, y + 3, 20, 2, C.player);
+        px(x + 4, y + 5, 16, 4, C.playerSkin);  // squashed face
+        px(x + (f > 0 ? 14 : 7), y + 6, 3, 2, "#1a1a1a"); // eye
+        px(x + 6, y + 8, 12, 1, C.enemyDark);   // mustache
+        px(x + 3, y + 9, 18, 5, C.player);      // body
+        px(x + 5, y + 10, 14, 4, "#2D5B9E");    // overalls
+        px(x + 4, y + 14, 7, 2, C.playerDark);  // feet
+        px(x + 14, y + 14, 7, 2, C.playerDark);
+        return;
+      }
       // hat
       px(x + 4, y, 16, 4, C.player);
       px(x + 2, y + 4, 20, 3, C.player);
@@ -1298,6 +1331,7 @@ export default function PlatformerGame() {
       </div>
       <div className="flex gap-2 w-full max-w-[640px] md:hidden select-none touch-none">
         <button id="btn-left" className="flex-[1.5] h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">◀</button>
+        <button id="btn-down" className="flex-1 h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-lg active:scale-95">DUCK</button>
         <button id="btn-jump" className="flex-1 h-16 rounded-md bg-[color:var(--coral-pop)] text-foreground font-mono text-lg active:scale-95">JUMP</button>
         <button id="btn-right" className="flex-[1.5] h-16 rounded-md bg-[color:var(--emerald-bright)] text-foreground font-mono text-2xl active:scale-95">▶</button>
       </div>
