@@ -552,13 +552,32 @@ export default function PlatformerGame() {
       const left = keys["arrowleft"] || keys["a"];
       const right = keys["arrowright"] || keys["d"];
       const jump = keys["arrowup"] || keys["w"] || keys[" "];
+      const down = keys["arrowdown"] || keys["s"];
 
-      if (left) { p.vx -= MOVE; p.facing = -1; }
-      if (right) { p.vx += MOVE; p.facing = 1; }
+      // crouch: shrink hitbox so player can duck under flyers/jumpers
+      const STAND_H = 28;
+      const CROUCH_H = 16;
+      const wantCrouch = down && p.onGround;
+      if (wantCrouch && p.h === STAND_H) {
+        p.y += STAND_H - CROUCH_H;
+        p.h = CROUCH_H;
+      } else if (!wantCrouch && p.h === CROUCH_H) {
+        const newY = p.y - (STAND_H - CROUCH_H);
+        const test = { x: p.x, y: newY, w: p.w, h: STAND_H };
+        let blocked = false;
+        for (const pl of level.platforms) { if (aabb(test, pl)) { blocked = true; break; } }
+        if (!blocked) { p.y = newY; p.h = STAND_H; }
+      }
+      const crouching = p.h === CROUCH_H;
+      const moveAccel = crouching ? MOVE * 0.35 : MOVE;
+
+      if (left) { p.vx -= moveAccel; p.facing = -1; }
+      if (right) { p.vx += moveAccel; p.facing = 1; }
       if (!left && !right) p.vx *= FRICTION;
-      p.vx = Math.max(-MAX_VX, Math.min(MAX_VX, p.vx));
+      const maxVx = crouching ? MAX_VX * 0.5 : MAX_VX;
+      p.vx = Math.max(-maxVx, Math.min(maxVx, p.vx));
 
-      if (jump && p.onGround) { p.vy = -JUMP; p.onGround = false; }
+      if (jump && p.onGround && !crouching) { p.vy = -JUMP; p.onGround = false; }
       p.vy += GRAVITY;
       if (p.vy > 16) p.vy = 16;
 
