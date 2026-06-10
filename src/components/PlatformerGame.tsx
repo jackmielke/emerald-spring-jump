@@ -439,7 +439,7 @@ export default function PlatformerGame() {
       const tgt = e.target as HTMLElement | null;
       if (tgt && (tgt.tagName === "INPUT" || tgt.tagName === "TEXTAREA")) return;
       const k = e.key.toLowerCase();
-      if (["arrowleft", "arrowright", "arrowup", " ", "a", "d", "w"].includes(k)) {
+      if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "a", "d", "w", "s"].includes(k)) {
         e.preventDefault();
         keys[k] = down;
       }
@@ -471,6 +471,7 @@ export default function PlatformerGame() {
     bindTouch("btn-left", "arrowleft");
     bindTouch("btn-right", "arrowright");
     bindTouch("btn-jump", "arrowup");
+    bindTouch("btn-down", "arrowdown");
 
     // initialize run timer for first life of this world
     startTimeRef.current = performance.now();
